@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">FieldOps Lite</string>
+    <string name="home_subtitle">Offline-first field operations ready.</string>
+    <string name="home_refresh_action">Refresh</string>
+</resources>
