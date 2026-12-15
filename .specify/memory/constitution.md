@@ -24,7 +24,7 @@ Libraries are official, stable releases only, with versions looked up from the o
 
 ### VI. Complete Features
 
-A feature is complete only when it covers loading, empty, error and offline states; is accessible (content descriptions, touch targets, font scaling); supports edge-to-edge and adaptive layouts; and has previews and tests at every affected layer.
+A feature is complete only when it covers all applicable states (loading, empty, error and offline); is accessible (content descriptions, touch targets, font scaling); supports edge-to-edge and adaptive layouts; and has light/dark previews and tests at every affected layer.
 
 ### VII. Simplicity
 
@@ -32,10 +32,10 @@ Prefer the simplest design that satisfies the spec and the principles above. Com
 
 ## Quality Gates
 
-A task is done only when the build, unit tests, lint, static analysis and formatting checks defined in `AGENTS.md` all pass and have actually been run, and the task is marked complete in `tasks.md`. `/speckit-analyze` is run before a feature is considered finished, and unresolved inconsistencies block completion.
+A task is done only when the build, unit tests, lint, formatting and static analysis (once configured) checks defined in `AGENTS.md` all pass and have actually been run, and the task is marked complete in `tasks.md`. `/speckit-analyze` is run before a feature is considered finished, and unresolved inconsistencies block completion.
 
 ## Governance
 
 This constitution takes precedence over convenience and over agent suggestions. Amendments require the owner's explicit approval, a version bump, and a note describing the change. Conflicts between this constitution and `AGENTS.md` are resolved by amending one of them deliberately, never by ignoring either.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14
+**Version**: 1.0.1 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-15
