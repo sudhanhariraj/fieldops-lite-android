@@ -40,14 +40,18 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install compile SDK
-        run: android sdk install --canary platforms/android-37
+        run: |
+          android sdk install --canary platforms/android-37.0
+          if [[ -d "$ANDROID_HOME/platforms/android-37.0" && ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build debug APK
         id: apk
-        run: bash ./gradlew --no-daemon assembleDebug
+        run: bash ./gradlew --no-daemon --info assembleDebug
 
       - name: Run unit tests
         if: ${{ !cancelled() }}
