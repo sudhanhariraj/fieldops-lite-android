@@ -45,6 +45,10 @@ The application follows a layered architecture:
 
 Under development.
 
+## Development workflow
+
+Use `main` as the base branch and follow the [branching and CI workflow](docs/branching-strategy.md). Android CI runs on pushes and pull requests to `main`; debug APK artifacts are available only when manually requested.
+
 ## License
 
 MIT License
