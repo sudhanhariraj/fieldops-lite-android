@@ -40,22 +40,22 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install compile SDK
-        run: sdkmanager "platforms;android-37"
+        run: android sdk install --canary platforms/android-37
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build debug APK
         id: apk
-        run: ./gradlew --no-daemon assembleDebug
+        run: bash ./gradlew --no-daemon assembleDebug
 
       - name: Run unit tests
         if: ${{ !cancelled() }}
-        run: ./gradlew --no-daemon testDebugUnitTest
+        run: bash ./gradlew --no-daemon testDebugUnitTest
 
       - name: Run lint and formatting checks
         if: ${{ !cancelled() }}
-        run: ./gradlew --no-daemon lintDebug spotlessCheck
+        run: bash ./gradlew --no-daemon lintDebug spotlessCheck
 
       - name: Run SonarQube analysis when configured
         if: ${{ !cancelled() }}
@@ -73,7 +73,7 @@ jobs:
             if [[ -n "$SONAR_HOST_URL" ]]; then
               sonar_args+=("-Dsonar.host.url=$SONAR_HOST_URL")
             fi
-            ./gradlew "${sonar_args[@]}"
+            bash ./gradlew "${sonar_args[@]}"
           fi
 
       - name: Upload debug APK artifact
