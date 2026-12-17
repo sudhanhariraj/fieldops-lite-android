@@ -1,0 +1,19 @@
+package com.harid.fieldopslite.core.designsystem.theme
+
+import androidx.compose.ui.unit.dp
+
+/** Shared layout breakpoints, touch target sizes, and spacing tokens for FieldOps Lite UI. */
+object FieldOpsDimens {
+    val MinTouchTarget = 48.dp
+    val ExpandedWidthBreakpoint = 600.dp
+    val MaxContentWidth = 840.dp
+    val MaxMessageWidth = 520.dp
+    val MaxUnavailableContentWidth = 600.dp
+
+    val SpacingXs = 4.dp
+    val SpacingSm = 8.dp
+    val SpacingMd = 12.dp
+    val SpacingLg = 16.dp
+    val SpacingCardCompact = 20.dp
+    val SpacingXl = 24.dp
+}

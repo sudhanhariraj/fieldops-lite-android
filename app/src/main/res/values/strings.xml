@@ -2,4 +2,19 @@
     <string name="app_name">FieldOps Lite</string>
     <string name="home_subtitle">Offline-first field operations ready.</string>
     <string name="home_refresh_action">Refresh</string>
+    <string name="home_destinations_heading">Workspace Sections</string>
+    <string name="home_empty_message">No workspace sections are available right now.</string>
+    <string name="home_error_message">Unable to load destinations right now.</string>
+    <string name="destination_tasks_title">Tasks</string>
+    <string name="destination_tasks_description">Placeholder for upcoming task management workflows.</string>
+    <string name="destination_account_title">Account</string>
+    <string name="destination_account_description">Placeholder for upcoming authentication and profile settings.</string>
+    <string name="destination_sync_status_title">Sync Status</string>
+    <string name="destination_sync_status_description">Placeholder for upcoming offline synchronization status.</string>
+    <string name="placeholder_status_badge">Foundation Placeholder</string>
+    <string name="destination_unavailable_title">Destination Unavailable</string>
+    <string name="destination_unavailable_message">This destination is unavailable right now.</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_return_home">Return to Home</string>
+    <string name="cd_navigate_back">Navigate back</string>
 </resources>

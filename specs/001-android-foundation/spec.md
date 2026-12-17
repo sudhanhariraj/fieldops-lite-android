@@ -2,7 +2,7 @@
 
 **Feature Branch**: `001-android-foundation`
 **Created**: 2026-12-15
-**Status**: Draft
+**Status**: Clarified
 **Input**: Establish a reliable, accessible application shell for FieldOps Lite before adding task or account features.
 
 ## User Scenarios & Testing
@@ -80,9 +80,21 @@ As a user, I receive a clear recovery path if a destination cannot be shown.
 - **SC-003**: Light, dark, and enlarged-font verification finds no unreadable or unreachable primary shell content.
 - **SC-004**: A simulated destination failure always leaves a visible recovery action.
 
+## Clarifications
+
+### Session 2026-12-16
+
+- Q: Which placeholder destinations should Feature 001 expose from the starting screen, and how should navigation work? → A: Expose three dedicated placeholder destinations from the Home screen (**Tasks**, **Account**, **Sync Status**) below the existing readiness content (`home_subtitle` and **Refresh** button). Each destination has its own dedicated placeholder screen, a top app bar with a Back action, and correct system Back navigation to Home, with adaptive layouts for narrow and expanded windows.
+- Q: How should an unavailable destination failure be triggered and verified? → A: Implement a recoverable unavailable/error state through the destination route and navigation fallback, verified via automated unit tests, Compose UI tests, and previews. Do not add a fake error-simulation button to the production Home screen.
+- Q: Which recovery actions should an unavailable destination show? → A: Provide both **Try again** (safely retries destination loading without creating duplicate navigation entries) and **Return to Home** (navigates back to the starting screen).
+- Q: Should the existing Home readiness message and Refresh button stay? → A: Yes; preserve `home_subtitle` and the Refresh button, adding the three destination entries below the existing content.
+
 ## Assumptions
 
-- The initial destinations may be placeholders until later backlog features add their user flows.
+- The initial destinations (Tasks, Account, Sync Status) are navigation and layout placeholders only; actual task management, authentication, or synchronization logic is excluded until later backlog features.
+- Navigation state (including open destination and recovery state across configuration changes and process recreation) is preserved by the app-owned back stack.
+- System light/dark appearance is followed automatically without an in-app theme toggle, per Explicit Exclusions.
+- Application and destination failures are mapped to user-safe outcomes and localized string resources; raw exceptions or stack traces are never exposed in UI.
 - Device and OS support follow the repository's `AGENTS.md`; minimum SDK is 28.
 - This feature establishes the shell only; it does not provide task, account, storage, backend, or synchronization behavior.
 
