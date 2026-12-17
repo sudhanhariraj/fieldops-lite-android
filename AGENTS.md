@@ -47,6 +47,7 @@ Rules:
 
 ## 4. Dependency and version policy
 
+- **Official supported libraries only**: Always use official, vendor-supported, recommended libraries and packages (AndroidX/Jetpack, official `kotlinx.*`, Google Hilt, Firebase, Material 3, and standard JDK/Kotlin APIs). Do not introduce unofficial, unmaintained, or community alternatives when an official supported package exists.
 - NEVER write library versions from memory. Before adding or changing a dependency, look up the latest **stable** version on the official release page (`developer.android.com/jetpack/androidx/releases`, Firebase release notes, Maven Central/Google Maven) and put it in `gradle/libs.versions.toml`.
 - Stable releases only. No alpha/beta/RC without my explicit approval. (Example: Navigation 3 stable is the 1.2.x line; 1.3.0 alphas are off limits.)
 - Use BOMs for Compose and Firebase. Use KSP for Hilt and Room.
