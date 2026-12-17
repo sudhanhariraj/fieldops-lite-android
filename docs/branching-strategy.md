@@ -16,7 +16,7 @@ Keep a branch focused on one feature, bug fix, or maintenance change. Do not use
 
 ## GitHub Actions
 
-`.github/workflows/android-ci.yml` runs on every push, on pull requests targeting `main`, and when manually dispatched. It builds the debug APK, runs `testDebugUnitTest`, `lintDebug`, and `spotlessCheck`, then attempts SonarQube only when a token and the Gradle SonarQube plugin are configured.
+`.github/workflows/android-ci.yml` runs on every push, on pull requests targeting `main`, and when manually dispatched. Its `android` job builds the debug APK, runs `testDebugUnitTest` (logic unit tests), `lintDebug`, and `spotlessCheck`, and attempts SonarQube only when a token and the Gradle SonarQube plugin are configured. After `android` passes, the `ui-tests` job boots an API 35 `aosp_atd` emulator and runs `connectedDebugAndroidTest` (instrumented Compose UI and Navigation 3 tests).
 
 CI runs Gradle on JDK 21. The app's Kotlin/JVM compilation toolchain and bytecode compatibility remain at Java 17 as configured in `app/build.gradle.kts`.
 
@@ -26,4 +26,4 @@ SonarQube is not configured in this repository yet. To enable the optional analy
 
 ## Protecting `main`
 
-The workflow file defines CI behavior, but GitHub branch protection is a repository setting. In repository settings, keep `main` as the default branch and require pull requests and a successful **Build and verify Android app** check before merging. The local workflow does not change repository settings.
+The workflow file defines CI behavior, but GitHub branch protection is a repository setting. In repository settings, keep `main` as the default branch and require pull requests and successful **Build and verify Android app** and **Run Android UI tests** checks before merging. The local workflow does not change repository settings.
