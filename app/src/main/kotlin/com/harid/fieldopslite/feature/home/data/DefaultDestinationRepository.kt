@@ -8,13 +8,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import javax.inject.Inject
 
-/** In-memory repository supplying the foundation shell's placeholder destinations. */
+/** In-memory repository supplying placeholder destination availability for Account and Sync Status. */
 class DefaultDestinationRepository
 @Inject
 constructor() : DestinationRepository {
     override fun observeHomeDestinations(): Flow<List<FoundationDestination>> = flowOf(
         listOf(
-            FoundationDestination.TASKS,
             FoundationDestination.ACCOUNT,
             FoundationDestination.SYNC_STATUS,
         ),

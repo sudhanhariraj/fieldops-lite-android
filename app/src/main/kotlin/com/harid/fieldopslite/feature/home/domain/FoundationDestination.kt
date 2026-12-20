@@ -1,8 +1,7 @@
 package com.harid.fieldopslite.feature.home.domain
 
-/** Top-level placeholder destinations exposed by the application foundation shell. */
+/** Placeholder destinations hosted from Settings until Features 004 and 006 arrive. */
 enum class FoundationDestination {
-    TASKS,
     ACCOUNT,
     SYNC_STATUS,
 }

@@ -2,12 +2,12 @@ package com.harid.fieldopslite.navigation
 
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberNavBackStack
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
 import kotlinx.serialization.Serializable
@@ -23,15 +23,25 @@ class MainNavigationFallbackTest {
     private data object UnknownRouteKey : NavKey
 
     @Test
-    fun unknownDestinationFallback_FR004_US3_SC004_retriesWithoutDuplicatesAndReturnsHome() {
+    fun unknownDestinationFallback_FR001_retriesWithoutDuplicatesAndReturnsToDashboard() {
         val activity = composeTestRule.activity
-        val backStack = mutableStateListOf<NavKey>(HomeKey, UnknownRouteKey)
+        lateinit var capturedDashboardStack: List<NavKey>
 
         composeTestRule.setContent {
+            val dashboardStack = rememberNavBackStack(DashboardKey, UnknownRouteKey)
+            val taskListStack = rememberNavBackStack(TaskListKey)
+            val settingsStack = rememberNavBackStack(SettingsKey)
+            capturedDashboardStack = dashboardStack
+
             FieldOpsLiteTheme {
                 MainNavigation(
-                    backStack = backStack,
-                    homeContent = { Text(text = "Home Root") },
+                    initialTopLevelRoute = DashboardKey,
+                    backStacks = mapOf(
+                        DashboardKey to dashboardStack,
+                        TaskListKey to taskListStack,
+                        SettingsKey to settingsStack,
+                    ),
+                    dashboardContent = { _, _, _ -> Text(text = "Dashboard Root") },
                 )
             }
         }
@@ -40,10 +50,10 @@ class MainNavigationFallbackTest {
             .assertIsDisplayed()
 
         composeTestRule.onNodeWithText(activity.getString(R.string.action_try_again)).performClick()
-        assertEquals(listOf<NavKey>(HomeKey, UnknownRouteKey), backStack.toList())
+        assertEquals(listOf<NavKey>(DashboardKey, UnknownRouteKey), capturedDashboardStack.toList())
 
         composeTestRule.onNodeWithText(activity.getString(R.string.action_return_home)).performClick()
-        assertEquals(listOf<NavKey>(HomeKey), backStack.toList())
-        composeTestRule.onNodeWithText("Home Root").assertIsDisplayed()
+        assertEquals(listOf<NavKey>(DashboardKey), capturedDashboardStack.toList())
+        composeTestRule.onNodeWithText("Dashboard Root").assertIsDisplayed()
     }
 }

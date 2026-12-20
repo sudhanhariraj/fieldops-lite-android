@@ -1,12 +1,5 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">FieldOps Lite</string>
-    <string name="home_subtitle">Offline-first field operations ready.</string>
-    <string name="home_refresh_action">Refresh</string>
-    <string name="home_destinations_heading">Workspace Sections</string>
-    <string name="home_empty_message">No workspace sections are available right now.</string>
-    <string name="home_error_message">Unable to load destinations right now.</string>
-    <string name="destination_tasks_title">Tasks</string>
-    <string name="destination_tasks_description">Placeholder for upcoming task management workflows.</string>
     <string name="destination_account_title">Account</string>
     <string name="destination_account_description">Placeholder for upcoming authentication and profile settings.</string>
     <string name="destination_sync_status_title">Sync Status</string>
@@ -15,6 +8,121 @@
     <string name="destination_unavailable_title">Destination Unavailable</string>
     <string name="destination_unavailable_message">This destination is unavailable right now.</string>
     <string name="action_try_again">Try again</string>
-    <string name="action_return_home">Return to Home</string>
+    <string name="action_return_home">Return to Dashboard</string>
     <string name="cd_navigate_back">Navigate back</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Status & Priority labels -->
+    <string name="status_todo">To do</string>
+    <string name="status_in_progress">In progress</string>
+    <string name="status_completed">Completed</string>
+    <string name="priority_low">Low</string>
+    <string name="priority_medium">Medium</string>
+    <string name="priority_high">High</string>
+    <string name="badge_overdue">Overdue</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_overview_heading">Workload overview</string>
+    <string name="dashboard_total_tasks">Total</string>
+    <string name="dashboard_upcoming_heading">Upcoming tasks</string>
+    <string name="dashboard_view_all_tasks">View all tasks</string>
+    <string name="dashboard_quick_create">New task</string>
+    <string name="dashboard_empty_title">No tasks yet</string>
+    <string name="dashboard_empty_message">Create your first task to start tracking field work offline.</string>
+    <string name="dashboard_no_upcoming_message">No upcoming tasks with due dates right now.</string>
+    <string name="dashboard_error_message">Unable to load your task overview right now.</string>
+
+    <!-- Task List -->
+    <string name="task_list_title">Tasks</string>
+    <string name="task_list_search_placeholder">Search title or description</string>
+    <string name="task_list_search_label">Search tasks</string>
+    <string name="task_list_clear_search">Clear search</string>
+    <string name="sort_created_newest">Newest created</string>
+    <string name="sort_created_oldest">Oldest created</string>
+    <string name="sort_due_earliest">Due date (earliest)</string>
+    <string name="sort_due_latest">Due date (latest)</string>
+    <string name="sort_priority_high">Priority (high to low)</string>
+    <string name="sort_priority_low">Priority (low to high)</string>
+    <string name="task_list_empty_title">No tasks yet</string>
+    <string name="task_list_empty_message">Tap New task to add your first work item.</string>
+    <string name="task_list_no_results_title">No matching tasks</string>
+    <string name="task_list_no_results_message">Try adjusting your search query or clearing active filters.</string>
+    <string name="task_list_clear_criteria">Clear filters</string>
+    <string name="task_list_error_message">Unable to load tasks right now.</string>
+    <string name="task_no_due_date">No due date</string>
+    <string name="task_due_date_prefix">Due %1$s</string>
+
+    <!-- Task Detail -->
+    <string name="task_detail_title">Task details</string>
+    <string name="task_detail_description_label">Description</string>
+    <string name="task_detail_no_description">No description provided.</string>
+    <string name="task_detail_status_label">Status</string>
+    <string name="task_detail_priority_label">Priority</string>
+    <string name="task_detail_due_date_label">Due date</string>
+    <string name="task_detail_created_label">Created</string>
+    <string name="task_detail_updated_label">Last updated</string>
+    <string name="task_detail_edit">Edit</string>
+    <string name="task_detail_delete">Delete</string>
+    <string name="task_detail_not_found_title">Task not found</string>
+    <string name="task_detail_not_found_message">This task is no longer available. It may have been deleted.</string>
+    <string name="task_detail_error_message">Unable to load task details right now.</string>
+    <string name="task_detail_delete_title">Delete task?</string>
+    <string name="task_detail_delete_message">This will remove the task from your task list.</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_dismiss">Dismiss</string>
+
+    <!-- Task Form -->
+    <string name="task_form_create_title">New task</string>
+    <string name="task_form_edit_title">Edit task</string>
+    <string name="task_form_title_label">Title</string>
+    <string name="task_form_description_label">Description</string>
+    <string name="task_form_priority_label">Priority</string>
+    <string name="task_form_status_label">Status</string>
+    <string name="task_form_due_date_label">Due date</string>
+    <string name="task_form_choose_due_date">Choose due date</string>
+    <string name="task_form_clear_due_date">Clear due date</string>
+    <string name="task_form_save">Save task</string>
+    <string name="task_form_saving">Saving…</string>
+    <string name="task_form_discard_title">Discard changes?</string>
+    <string name="task_form_discard_message">You have unsaved changes. Are you sure you want to leave without saving?</string>
+    <string name="task_form_keep_editing">Keep editing</string>
+    <string name="task_form_discard">Discard</string>
+    <string name="task_form_load_error">Unable to load task for editing.</string>
+    <string name="action_confirm">Confirm</string>
+
+    <!-- Validation & Error messages mapped from Domain TaskError -->
+    <string name="error_blank_title">Title cannot be blank.</string>
+    <string name="error_title_too_long" tools:ignore="PluralsCandidate">Title must be at most %1$d characters (currently %2$d).</string>
+    <string name="error_description_too_long" tools:ignore="PluralsCandidate">Description must be at most %1$d characters (currently %2$d).</string>
+    <string name="error_invalid_priority">Selected priority is invalid.</string>
+    <string name="error_invalid_status">Selected status is invalid.</string>
+    <string name="error_invalid_due_date">Selected due date is invalid.</string>
+    <string name="error_invalid_task_id">Task identifier is invalid.</string>
+    <string name="error_invalid_owner_scope">Task workspace scope is invalid.</string>
+    <string name="error_invalid_revision">Task revision is invalid.</string>
+    <string name="error_task_not_found">This task could not be found.</string>
+    <string name="error_storage_failure">A local storage error occurred. Please try again.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance_heading">Appearance</string>
+    <string name="settings_appearance_label">Theme</string>
+    <string name="settings_appearance_system">Follows system theme</string>
+    <string name="settings_account_heading">Account</string>
+    <string name="settings_account_unavailable">Not configured · Authentication unavailable</string>
+    <string name="settings_sync_heading">Synchronization</string>
+    <string name="settings_sync_unavailable">Offline local only · Sync unavailable</string>
+    <string name="settings_unavailable_badge">Unavailable</string>
+    <string name="settings_about_heading">Application information</string>
+    <string name="settings_app_name_label">Application</string>
+    <string name="settings_app_version_label">Version</string>
+    <string name="settings_storage_mode_label">Storage mode</string>
+    <string name="settings_storage_mode_local">Local device storage</string>
+    <string name="settings_error_message">Unable to load application information.</string>
 </resources>

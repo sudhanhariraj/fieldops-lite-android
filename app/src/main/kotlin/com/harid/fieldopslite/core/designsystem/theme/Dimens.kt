@@ -9,6 +9,10 @@ object FieldOpsDimens {
     val MaxContentWidth = 840.dp
     val MaxMessageWidth = 520.dp
     val MaxUnavailableContentWidth = 600.dp
+    val TaskGridMinCellWidth = 300.dp
+
+    val IconSm = 18.dp
+    val IconMd = 24.dp
 
     val SpacingXs = 4.dp
     val SpacingSm = 8.dp
@@ -16,4 +20,5 @@ object FieldOpsDimens {
     val SpacingLg = 16.dp
     val SpacingCardCompact = 20.dp
     val SpacingXl = 24.dp
+    val FabBottomPadding = 88.dp
 }
