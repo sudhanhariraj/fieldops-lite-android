@@ -24,7 +24,7 @@ class PlaceholderDestinationViewModelTest {
     @Test
     fun `FR-002 US1 emits Loading then Content when destination loads successfully`() = runTest {
         val viewModel = PlaceholderDestinationViewModel(
-            destination = FoundationDestination.TASKS,
+            destination = FoundationDestination.SYNC_STATUS,
             loadDestination = LoadDestinationUseCase(
                 FakeDestinationRepository { AppOutcome.Success(it) },
             ),
@@ -32,7 +32,7 @@ class PlaceholderDestinationViewModelTest {
 
         viewModel.uiState.test {
             assertEquals(PlaceholderDestinationUiState.Loading, awaitItem())
-            assertEquals(PlaceholderDestinationUiState.Content(FoundationDestination.TASKS), awaitItem())
+            assertEquals(PlaceholderDestinationUiState.Content(FoundationDestination.SYNC_STATUS), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }

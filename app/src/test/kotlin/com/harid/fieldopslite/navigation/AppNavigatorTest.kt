@@ -11,46 +11,79 @@ class AppNavigatorTest {
     @Serializable
     private data object UnknownTestKey : NavKey
 
-    @Test
-    fun `FR-002 US1 SC-002 navigateTo appends destination when not already on top`() {
-        val backStack = mutableListOf<NavKey>(HomeKey)
-        val navigator = AppNavigator(backStack)
-
-        navigator.navigateTo(TasksPlaceholderKey)
-
-        assertEquals(listOf<NavKey>(HomeKey, TasksPlaceholderKey), backStack)
+    private fun createNavigator(
+        startRoute: NavKey = DashboardKey,
+        topLevelRoutes: Set<NavKey> = setOf(DashboardKey, TaskListKey, SettingsKey),
+    ): AppNavigator {
+        var activeTopLevel = startRoute
+        val stacks = topLevelRoutes.associateWith { mutableListOf(it) }
+        return AppNavigator(
+            startRoute = startRoute,
+            topLevelRoutes = topLevelRoutes,
+            getTopLevelRoute = { activeTopLevel },
+            setTopLevelRoute = { activeTopLevel = it },
+            backStacks = stacks,
+        )
     }
 
     @Test
-    fun `FR-004 US3 navigateTo avoids duplicate consecutive entries on rapid taps`() {
-        val backStack = mutableListOf<NavKey>(HomeKey)
-        val navigator = AppNavigator(backStack)
+    fun `FR-001 FR-009 US1 US4 navigateTo switches top-level tabs and preserves per-tab stacks`() {
+        val navigator = createNavigator()
 
-        navigator.navigateTo(AccountPlaceholderKey)
-        navigator.navigateTo(AccountPlaceholderKey)
+        navigator.navigateTo(TaskListKey)
+        assertEquals(TaskListKey, navigator.currentTopLevelRoute)
+        assertTrue(navigator.isTopLevelDestinationActive)
 
-        assertEquals(listOf<NavKey>(HomeKey, AccountPlaceholderKey), backStack)
+        navigator.navigateTo(TaskDetailKey("task-1"))
+        assertFalse(navigator.isTopLevelDestinationActive)
+
+        navigator.navigateTo(SettingsKey)
+        assertEquals(SettingsKey, navigator.currentTopLevelRoute)
+        assertTrue(navigator.isTopLevelDestinationActive)
+
+        navigator.navigateTo(TaskListKey)
+        assertEquals(listOf<NavKey>(TaskListKey, TaskDetailKey("task-1")), navigator.currentBackStack)
+        assertFalse(navigator.isTopLevelDestinationActive)
     }
 
     @Test
-    fun `FR-002 US1 navigateBack pops non-root destination and preserves root HomeKey`() {
-        val backStack = mutableListOf<NavKey>(HomeKey, SyncStatusPlaceholderKey)
-        val navigator = AppNavigator(backStack)
+    fun `FR-002 US2 navigateTo suppresses duplicate consecutive secondary destinations`() {
+        val navigator = createNavigator()
+
+        navigator.navigateTo(TaskDetailKey("task-1"))
+        navigator.navigateTo(TaskDetailKey("task-1"))
+
+        assertEquals(listOf<NavKey>(DashboardKey, TaskDetailKey("task-1")), navigator.currentBackStack)
+    }
+
+    @Test
+    fun `FR-001 US1 navigateBack pops secondary entry then returns through DashboardKey root`() {
+        val navigator = createNavigator()
+
+        navigator.navigateTo(SettingsKey)
+        navigator.navigateTo(AccountPlaceholderKey)
 
         assertTrue(navigator.navigateBack())
-        assertEquals(listOf<NavKey>(HomeKey), backStack)
+        assertEquals(listOf<NavKey>(SettingsKey), navigator.currentBackStack)
+        assertEquals(SettingsKey, navigator.currentTopLevelRoute)
+
+        assertTrue(navigator.navigateBack())
+        assertEquals(DashboardKey, navigator.currentTopLevelRoute)
 
         assertFalse(navigator.navigateBack())
-        assertEquals(listOf<NavKey>(HomeKey), backStack)
+        assertEquals(listOf<NavKey>(DashboardKey), navigator.currentBackStack)
     }
 
     @Test
-    fun `FR-004 US3 SC-004 returnToHome resets stack cleanly to HomeKey`() {
-        val backStack = mutableListOf<NavKey>(HomeKey, TasksPlaceholderKey, UnknownTestKey)
-        val navigator = AppNavigator(backStack)
+    fun `FR-001 returnToDashboard clears active stack and returns to DashboardKey`() {
+        val navigator = createNavigator()
 
-        navigator.returnToHome()
+        navigator.navigateTo(TaskListKey)
+        navigator.navigateTo(UnknownTestKey)
 
-        assertEquals(listOf<NavKey>(HomeKey), backStack)
+        navigator.returnToDashboard()
+
+        assertEquals(DashboardKey, navigator.currentTopLevelRoute)
+        assertEquals(listOf<NavKey>(DashboardKey), navigator.currentBackStack)
     }
 }

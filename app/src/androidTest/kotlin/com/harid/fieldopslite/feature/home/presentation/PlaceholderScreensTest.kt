@@ -22,45 +22,28 @@ class PlaceholderScreensTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun tasksPlaceholder_FR002_US1_displaysContentAndBackAction() {
+    fun accountPlaceholder_FR009_US4_displaysContentAndBackAction() {
         val activity = composeTestRule.activity
         val events = mutableListOf<PlaceholderDestinationUiEvent>()
 
         composeTestRule.setContent {
             FieldOpsLiteTheme {
-                TasksPlaceholderScreen(
-                    uiState = PlaceholderDestinationUiState.Content(FoundationDestination.TASKS),
-                    onEvent = events::add,
-                )
-            }
-        }
-
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_tasks_title)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_tasks_description)).assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription(activity.getString(R.string.cd_navigate_back)).performClick()
-
-        assertEquals(listOf(PlaceholderDestinationUiEvent.NavigateBack), events)
-    }
-
-    @Test
-    fun accountAndSyncPlaceholders_FR002_US1_displayDedicatedContent() {
-        val activity = composeTestRule.activity
-
-        composeTestRule.setContent {
-            FieldOpsLiteTheme {
                 AccountPlaceholderScreen(
                     uiState = PlaceholderDestinationUiState.Content(FoundationDestination.ACCOUNT),
-                    onEvent = {},
+                    onEvent = events::add,
                 )
             }
         }
 
         composeTestRule.onNodeWithText(activity.getString(R.string.destination_account_title)).assertIsDisplayed()
         composeTestRule.onNodeWithText(activity.getString(R.string.destination_account_description)).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(activity.getString(R.string.cd_navigate_back)).performClick()
+
+        assertEquals(listOf(PlaceholderDestinationUiEvent.NavigateBack), events)
     }
 
     @Test
-    fun syncStatusPlaceholder_FR002_US1_displaysDedicatedContent() {
+    fun syncStatusPlaceholder_FR009_US4_displaysDedicatedContent() {
         val activity = composeTestRule.activity
 
         composeTestRule.setContent {
@@ -78,13 +61,13 @@ class PlaceholderScreensTest {
     }
 
     @Test
-    fun unavailableState_FR004_US3_SC004_offersTryAgainAndReturnToHome() {
+    fun unavailableState_FR005_offersTryAgainAndReturnToDashboard() {
         val activity = composeTestRule.activity
         val events = mutableListOf<PlaceholderDestinationUiEvent>()
 
         composeTestRule.setContent {
             FieldOpsLiteTheme {
-                TasksPlaceholderScreen(
+                AccountPlaceholderScreen(
                     uiState = PlaceholderDestinationUiState.Unavailable(R.string.destination_unavailable_message),
                     onEvent = events::add,
                 )
@@ -106,7 +89,7 @@ class PlaceholderScreensTest {
     }
 
     @Test
-    fun darkAndLargeFont_FR003_FR005_US2_SC003_keepsRecoveryActionsReachable() {
+    fun darkAndLargeFont_FR011_SC005_keepsRecoveryActionsReachable() {
         val activity = composeTestRule.activity
 
         composeTestRule.setContent {

@@ -1,65 +1,156 @@
 package com.harid.fieldopslite.navigation
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import com.harid.fieldopslite.MainActivity
 import com.harid.fieldopslite.R
+import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runners.MethodSorters
 
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class MainNavigationTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun cleanLaunch_FR001_US1_SC001_showsStartingScreenAndDestinations() {
+    fun a_cleanLaunch_FR001_FR009_US1_US4_startsOnDashboardAndNavigatesTopLevelAndSettingsPlaceholders() {
         val activity = composeTestRule.activity
 
-        composeTestRule.onNodeWithText(activity.getString(R.string.home_subtitle)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_tasks_title)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_account_title)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_sync_status_title)).assertIsDisplayed()
-    }
-
-    @Test
-    fun forwardAndTopBarBack_FR002_US1_SC002_navigatesThroughAllDestinations() {
-        val activity = composeTestRule.activity
-        val destinations = listOf(
-            R.string.destination_tasks_title to R.string.destination_tasks_description,
-            R.string.destination_account_title to R.string.destination_account_description,
-            R.string.destination_sync_status_title to R.string.destination_sync_status_description,
-        )
-
-        destinations.forEach { (titleResId, descriptionResId) ->
-            composeTestRule.onNodeWithText(activity.getString(titleResId))
-                .performScrollTo()
-                .performClick()
-            composeTestRule.onNodeWithText(activity.getString(descriptionResId)).assertIsDisplayed()
-
-            composeTestRule.onNodeWithContentDescription(activity.getString(R.string.cd_navigate_back))
-                .performClick()
-            composeTestRule.onNodeWithText(activity.getString(R.string.home_subtitle)).assertIsDisplayed()
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText(activity.getString(R.string.dashboard_empty_title))
+                .fetchSemanticsNodes().isNotEmpty()
         }
-    }
+        composeTestRule.onNodeWithText(activity.getString(R.string.dashboard_empty_title)).assertIsDisplayed()
 
-    @Test
-    fun systemBack_FR002_US1_returnsToHomeFromPlaceholderDestination() {
-        val activity = composeTestRule.activity
+        composeTestRule.onNodeWithText(activity.getString(R.string.nav_tasks)).performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_list_empty_title)).assertIsDisplayed()
 
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_tasks_title))
+        composeTestRule.onNodeWithText(activity.getString(R.string.nav_settings)).performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.settings_appearance_system)).assertIsDisplayed()
+
+        composeTestRule.onNodeWithText(activity.getString(R.string.settings_account_unavailable))
             .performScrollTo()
             .performClick()
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_tasks_description))
-            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.destination_account_description)).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(activity.getString(R.string.cd_navigate_back)).performClick()
 
+        composeTestRule.onNodeWithText(activity.getString(R.string.settings_sync_unavailable))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.destination_sync_status_description))
+            .assertIsDisplayed()
         Espresso.pressBack()
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText(activity.getString(R.string.home_subtitle)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.settings_appearance_system)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.nav_dashboard)).performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.dashboard_empty_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun b_endToEndCrudAndSearch_FR001_to_FR008_SC001_SC002_SC003_persistsAndCleansUp() {
+        val activity = composeTestRule.activity
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText(activity.getString(R.string.dashboard_quick_create))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(activity.getString(R.string.dashboard_quick_create)).performClick()
+
+        // Blank title validation check
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_form_save))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.error_blank_title)).assertIsDisplayed()
+
+        // Create valid task
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_form_title_label))
+            .performTextInput("Replace valve")
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_form_description_label))
+            .performTextInput("North substation")
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_form_save))
+            .performScrollTo()
+            .performClick()
+
+        // Dashboard reflects new task count
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText(activity.getString(R.string.dashboard_overview_heading))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(activity.getString(R.string.dashboard_overview_heading)).assertIsDisplayed()
+
+        // Search, filter, and sort in Task List, then open details
+        composeTestRule.onNodeWithText(activity.getString(R.string.nav_tasks)).performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_list_search_placeholder))
+            .performTextInput("substation")
+        composeTestRule.onNode(
+            hasText(activity.getString(R.string.status_todo)) and
+                SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox),
+        ).performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.sort_created_newest)).performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.sort_priority_high)).performClick()
+        composeTestRule.onNodeWithText("Replace valve").assertIsDisplayed().performClick()
+
+        // Change status & verify details
+        composeTestRule.onNodeWithText(activity.getString(R.string.status_completed))
+            .performScrollTo()
+            .performClick()
+
+        // Edit with unsaved-changes guard then save
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_detail_edit))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText("Replace valve").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_form_title_label))
+            .performTextClearance()
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_form_title_label))
+            .performTextInput("Replaced valve")
+        composeTestRule.onNodeWithContentDescription(activity.getString(R.string.cd_navigate_back)).performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_form_discard_title)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_form_keep_editing)).performClick()
+        Espresso.closeSoftKeyboard()
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_form_save))
+            .performScrollTo()
+            .performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText(activity.getString(R.string.task_detail_delete))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText("Replaced valve").assertIsDisplayed()
+
+        // Delete with confirmation
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_detail_delete))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_detail_delete_title)).assertIsDisplayed()
+        composeTestRule.onNode(
+            hasText(activity.getString(R.string.action_delete)) and hasAnyAncestor(isDialog()),
+        ).performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText(activity.getString(R.string.task_list_no_results_title))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_list_clear_criteria)).performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.task_list_empty_title)).assertIsDisplayed()
     }
 }

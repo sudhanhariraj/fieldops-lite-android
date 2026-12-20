@@ -12,12 +12,12 @@ class LoadDestinationUseCaseTest {
     @Test
     fun `FR-002 US1 emits Success outcome when destination is available`() = runTest {
         val fakeRepository = FakeLoadDestinationRepository(
-            result = AppOutcome.Success(FoundationDestination.TASKS),
+            result = AppOutcome.Success(FoundationDestination.SYNC_STATUS),
         )
         val useCase = LoadDestinationUseCase(fakeRepository)
 
-        useCase(FoundationDestination.TASKS).test {
-            assertEquals(AppOutcome.Success(FoundationDestination.TASKS), awaitItem())
+        useCase(FoundationDestination.SYNC_STATUS).test {
+            assertEquals(AppOutcome.Success(FoundationDestination.SYNC_STATUS), awaitItem())
             awaitComplete()
         }
     }

@@ -1,0 +1,78 @@
+package com.harid.fieldopslite.feature.task.presentation.dashboard
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.harid.fieldopslite.R
+import com.harid.fieldopslite.core.common.AppOutcome
+import com.harid.fieldopslite.feature.task.domain.usecase.GetActiveOwnerScopeUseCase
+import com.harid.fieldopslite.feature.task.domain.usecase.ObserveDashboardSummaryUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+
+/** State holder for the Dashboard start screen (`US1`, `FR-001`). */
+@HiltViewModel
+class DashboardViewModel
+@Inject
+constructor(
+    private val getActiveOwnerScope: GetActiveOwnerScopeUseCase,
+    private val observeDashboardSummary: ObserveDashboardSummaryUseCase,
+) : ViewModel() {
+    private val retryTriggers = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val effectChannel = Channel<DashboardEffect>(Channel.BUFFERED)
+
+    val effects: Flow<DashboardEffect> = effectChannel.receiveAsFlow()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<DashboardUiState> =
+        retryTriggers
+            .onStart { emit(Unit) }
+            .flatMapLatest {
+                getActiveOwnerScope()
+                    .flatMapLatest { scope -> observeDashboardSummary(scope) }
+                    .map { outcome ->
+                        when (outcome) {
+                            is AppOutcome.Success -> {
+                                val summary = outcome.value
+                                if (summary.totalCount == 0) {
+                                    DashboardUiState.Empty
+                                } else {
+                                    DashboardUiState.Content(summary.toUiModel())
+                                }
+                            }
+                            is AppOutcome.Failure -> DashboardUiState.Error(R.string.dashboard_error_message)
+                        }
+                    }.catch { throwable ->
+                        if (throwable is CancellationException) throw throwable
+                        emit(DashboardUiState.Error(R.string.dashboard_error_message))
+                    }
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = DashboardUiState.Loading,
+            )
+
+    fun onEvent(event: DashboardUiEvent) {
+        when (event) {
+            DashboardUiEvent.Retry -> retryTriggers.tryEmit(Unit)
+            DashboardUiEvent.CreateTaskClicked ->
+                effectChannel.trySend(DashboardEffect.NavigateToCreateTask)
+            DashboardUiEvent.ViewAllTasksClicked ->
+                effectChannel.trySend(DashboardEffect.NavigateToTaskList)
+            is DashboardUiEvent.OpenTaskClicked ->
+                effectChannel.trySend(DashboardEffect.NavigateToTaskDetail(event.taskId))
+        }
+    }
+}
