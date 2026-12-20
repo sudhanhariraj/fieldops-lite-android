@@ -1,6 +1,7 @@
 package com.harid.fieldopslite.feature.home.presentation
 
 import android.content.res.Configuration
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,28 +12,32 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.harid.fieldopslite.R
+import com.harid.fieldopslite.core.designsystem.component.FieldOpsSectionCard
 import com.harid.fieldopslite.core.designsystem.component.FieldOpsTopAppBar
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsDimens
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
@@ -74,6 +79,7 @@ internal fun PlaceholderDestinationRouteHost(
 internal fun PlaceholderDestinationScaffold(
     @StringRes titleResId: Int,
     @StringRes descriptionResId: Int,
+    @DrawableRes iconResId: Int,
     uiState: PlaceholderDestinationUiState,
     onEvent: (PlaceholderDestinationUiEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -96,9 +102,11 @@ internal fun PlaceholderDestinationScaffold(
             contentAlignment = Alignment.Center,
         ) {
             when (uiState) {
-                PlaceholderDestinationUiState.Loading -> CircularProgressIndicator()
+                PlaceholderDestinationUiState.Loading ->
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 is PlaceholderDestinationUiState.Content -> PlaceholderAdaptiveBody(
                     description = stringResource(descriptionResId),
+                    iconResId = iconResId,
                     onReturnToHome = { onEvent(PlaceholderDestinationUiEvent.ReturnToHome) },
                 )
                 is PlaceholderDestinationUiState.Unavailable -> UnavailableDestinationContent(
@@ -149,6 +157,7 @@ fun UnavailableDestinationScreen(
 @Composable
 private fun PlaceholderAdaptiveBody(
     description: String,
+    @DrawableRes iconResId: Int,
     onReturnToHome: () -> Unit,
 ) {
     BoxWithConstraints(
@@ -160,7 +169,7 @@ private fun PlaceholderAdaptiveBody(
     ) {
         val isExpanded = maxWidth >= FieldOpsDimens.ExpandedWidthBreakpoint
 
-        ElevatedCard(
+        FieldOpsSectionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = FieldOpsDimens.MaxContentWidth),
@@ -173,15 +182,12 @@ private fun PlaceholderAdaptiveBody(
                     horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingXl),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    PlaceholderIconBadge(iconResId = iconResId)
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
+                        verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
                     ) {
-                        AssistChip(
-                            onClick = {},
-                            enabled = false,
-                            label = { Text(text = stringResource(R.string.placeholder_status_badge)) },
-                        )
+                        PlaceholderStatusPill()
                         Text(
                             text = description,
                             style = MaterialTheme.typography.bodyLarge,
@@ -190,6 +196,7 @@ private fun PlaceholderAdaptiveBody(
                     }
                     OutlinedButton(
                         onClick = onReturnToHome,
+                        shape = MaterialTheme.shapes.extraLarge,
                         modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
                     ) {
                         Text(text = stringResource(R.string.action_return_home))
@@ -202,11 +209,13 @@ private fun PlaceholderAdaptiveBody(
                         .padding(FieldOpsDimens.SpacingCardCompact),
                     verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
                 ) {
-                    AssistChip(
-                        onClick = {},
-                        enabled = false,
-                        label = { Text(text = stringResource(R.string.placeholder_status_badge)) },
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PlaceholderIconBadge(iconResId = iconResId)
+                        PlaceholderStatusPill()
+                    }
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodyLarge,
@@ -214,6 +223,7 @@ private fun PlaceholderAdaptiveBody(
                     )
                     OutlinedButton(
                         onClick = onReturnToHome,
+                        shape = MaterialTheme.shapes.extraLarge,
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
@@ -223,6 +233,44 @@ private fun PlaceholderAdaptiveBody(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlaceholderIconBadge(
+    @DrawableRes iconResId: Int,
+) {
+    Surface(
+        modifier = Modifier.size(FieldOpsDimens.SettingsIconBadgeSize),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(iconResId),
+                contentDescription = null,
+                modifier = Modifier.size(FieldOpsDimens.IconSm),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaceholderStatusPill() {
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Text(
+            text = stringResource(R.string.placeholder_status_badge),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(
+                horizontal = FieldOpsDimens.SpacingMd,
+                vertical = FieldOpsDimens.SpacingXs,
+            ),
+        )
     }
 }
 
@@ -241,51 +289,75 @@ internal fun UnavailableDestinationContent(
     ) {
         val isExpanded = maxWidth >= FieldOpsDimens.ExpandedWidthBreakpoint
 
-        Column(
+        FieldOpsSectionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = FieldOpsDimens.MaxUnavailableContentWidth),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingLg),
         ) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
-            if (isExpanded) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(FieldOpsDimens.SpacingXl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingLg),
+            ) {
+                Surface(
+                    modifier = Modifier.size(FieldOpsDimens.EmptyStateBadgeSize),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.primary,
                 ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_warning),
+                            contentDescription = null,
+                            modifier = Modifier.size(FieldOpsDimens.EmptyStateIconSize),
+                        )
+                    }
+                }
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                )
+                if (isExpanded) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
+                    ) {
+                        Button(
+                            onClick = onRetry,
+                            shape = MaterialTheme.shapes.extraLarge,
+                            modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+                        ) {
+                            Text(text = stringResource(R.string.action_try_again))
+                        }
+                        OutlinedButton(
+                            onClick = onReturnToHome,
+                            shape = MaterialTheme.shapes.extraLarge,
+                            modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+                        ) {
+                            Text(text = stringResource(R.string.action_return_home))
+                        }
+                    }
+                } else {
                     Button(
                         onClick = onRetry,
-                        modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
                     ) {
                         Text(text = stringResource(R.string.action_try_again))
                     }
                     OutlinedButton(
                         onClick = onReturnToHome,
-                        modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
                     ) {
                         Text(text = stringResource(R.string.action_return_home))
                     }
-                }
-            } else {
-                Button(
-                    onClick = onRetry,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
-                ) {
-                    Text(text = stringResource(R.string.action_try_again))
-                }
-                OutlinedButton(
-                    onClick = onReturnToHome,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
-                ) {
-                    Text(text = stringResource(R.string.action_return_home))
                 }
             }
         }
@@ -295,6 +367,7 @@ internal fun UnavailableDestinationContent(
 @Preview(showBackground = true, name = "Unavailable - Light")
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Unavailable - Dark")
 @Preview(showBackground = true, fontScale = 1.5f, name = "Unavailable - Large Font")
+@Preview(showBackground = true, widthDp = 840, heightDp = 600, name = "Unavailable - Expanded")
 @Composable
 private fun UnavailableDestinationScreenPreview() {
     FieldOpsLiteTheme {

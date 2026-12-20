@@ -39,6 +39,7 @@ fun AccountPlaceholderScreen(
     PlaceholderDestinationScaffold(
         titleResId = R.string.destination_account_title,
         descriptionResId = R.string.destination_account_description,
+        iconResId = R.drawable.ic_person,
         uiState = uiState,
         onEvent = onEvent,
         modifier = modifier,

@@ -54,6 +54,7 @@ class TaskFormViewModelTest {
         getTaskById = GetTaskByIdUseCase(repository, validator),
         createTask = CreateTaskUseCase(repository, validator, timeProvider, idGenerator),
         updateTask = UpdateTaskUseCase(repository, validator, timeProvider),
+        timeProvider = timeProvider,
     )
 
     @Test
@@ -189,5 +190,11 @@ class TaskFormViewModelTest {
 
         createVm.onEvent(TaskFormUiEvent.TitleChanged("Fixed"))
         assertNull(createVm.uiState.value.titleError)
+    }
+
+    @Test
+    fun `FR-006 US3 populates referenceDate deterministically from injected TimeProvider`() {
+        val viewModel = createViewModel()
+        assertEquals(LocalDate.of(2026, 12, 18), viewModel.uiState.value.referenceDate)
     }
 }

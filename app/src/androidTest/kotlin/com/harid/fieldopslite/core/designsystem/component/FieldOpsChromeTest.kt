@@ -55,4 +55,27 @@ class FieldOpsChromeTest {
 
         assertEquals(1, backClicks)
     }
+
+    @Test
+    fun segmentedSelector_FR004_FR005_rendersOptionsWithTouchTargetAndInvokesSelection() {
+        val selected = mutableListOf<String>()
+
+        composeTestRule.setContent {
+            FieldOpsLiteTheme {
+                FieldOpsSegmentedSelector(
+                    options = listOf("Low", "Medium", "High"),
+                    selectedOption = "Medium",
+                    onOptionSelected = { selected.add(it) },
+                    optionLabel = { it },
+                )
+            }
+        }
+
+        val highSegment = composeTestRule.onNodeWithText("High")
+        highSegment.assertIsDisplayed()
+        highSegment.assertHeightIsAtLeast(48.dp)
+        highSegment.performClick()
+
+        assertEquals(listOf("High"), selected)
+    }
 }

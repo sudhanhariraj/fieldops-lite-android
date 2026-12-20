@@ -45,19 +45,23 @@ class PlaceholderScreensTest {
     @Test
     fun syncStatusPlaceholder_FR009_US4_displaysDedicatedContent() {
         val activity = composeTestRule.activity
+        val events = mutableListOf<PlaceholderDestinationUiEvent>()
 
         composeTestRule.setContent {
             FieldOpsLiteTheme {
                 SyncStatusPlaceholderScreen(
                     uiState = PlaceholderDestinationUiState.Content(FoundationDestination.SYNC_STATUS),
-                    onEvent = {},
+                    onEvent = events::add,
                 )
             }
         }
 
         composeTestRule.onNodeWithText(activity.getString(R.string.destination_sync_status_title)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.placeholder_status_badge)).assertIsDisplayed()
         composeTestRule.onNodeWithText(activity.getString(R.string.destination_sync_status_description))
             .assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.action_return_home)).performClick()
+        assertEquals(listOf(PlaceholderDestinationUiEvent.ReturnToHome), events)
     }
 
     @Test

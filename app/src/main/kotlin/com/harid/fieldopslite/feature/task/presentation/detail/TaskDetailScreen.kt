@@ -19,13 +19,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +38,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.harid.fieldopslite.R
+import com.harid.fieldopslite.core.designsystem.component.FieldOpsSectionCard
+import com.harid.fieldopslite.core.designsystem.component.FieldOpsSegmentedSelector
 import com.harid.fieldopslite.core.designsystem.component.FieldOpsTopAppBar
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsDimens
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
@@ -46,6 +47,7 @@ import com.harid.fieldopslite.feature.task.domain.model.TaskPriority
 import com.harid.fieldopslite.feature.task.domain.model.TaskStatus
 import com.harid.fieldopslite.feature.task.presentation.components.CenteredStatusMessage
 import com.harid.fieldopslite.feature.task.presentation.components.LoadingStateContent
+import com.harid.fieldopslite.feature.task.presentation.components.OverdueBadge
 import com.harid.fieldopslite.feature.task.presentation.components.TaskPriorityBadge
 import com.harid.fieldopslite.feature.task.presentation.components.TaskStatusBadge
 import com.harid.fieldopslite.feature.task.presentation.mapper.labelResId
@@ -83,7 +85,10 @@ fun TaskDetailRoute(
     )
 }
 
-/** Stateless Task Detail screen displaying all `FR-008` fields, status controls, edit, and delete confirmation. */
+/**
+ * Stateless Task Detail screen displaying grouped tonal metadata card, connected status switcher,
+ * and accessible edit/delete controls (`US4`, `FR-004`).
+ */
 @Composable
 fun TaskDetailScreen(
     uiState: TaskDetailUiState,
@@ -106,6 +111,7 @@ fun TaskDetailScreen(
             is TaskDetailUiState.NotFound -> CenteredStatusMessage(
                 title = stringResource(R.string.task_detail_not_found_title),
                 message = stringResource(uiState.messageResId),
+                iconResId = R.drawable.ic_search,
                 actionLabel = stringResource(R.string.cd_navigate_back),
                 onAction = { onEvent(TaskDetailUiEvent.NavigateBackClicked) },
                 modifier = Modifier.padding(innerPadding),
@@ -113,6 +119,7 @@ fun TaskDetailScreen(
             is TaskDetailUiState.Error -> CenteredStatusMessage(
                 title = stringResource(R.string.task_detail_title),
                 message = stringResource(uiState.messageResId),
+                iconResId = R.drawable.ic_warning,
                 actionLabel = stringResource(R.string.action_try_again),
                 onAction = { onEvent(TaskDetailUiEvent.Retry) },
                 modifier = Modifier.padding(innerPadding),
@@ -157,6 +164,8 @@ private fun TaskDetailContent(
     modifier: Modifier = Modifier,
 ) {
     val task = state.task
+    val statusLabels = TaskStatus.entries.map { stringResource(it.labelResId()) }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -171,32 +180,44 @@ private fun TaskDetailContent(
             verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingLg),
         ) {
             if (state.actionErrorResId != null) {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(FieldOpsDimens.SpacingMd),
+                            .padding(
+                                horizontal = FieldOpsDimens.SpacingLg,
+                                vertical = FieldOpsDimens.SpacingSm,
+                            ),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = stringResource(state.actionErrorResId),
-                            color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { onEvent(TaskDetailUiEvent.DismissActionError) }) {
+                        TextButton(
+                            onClick = { onEvent(TaskDetailUiEvent.DismissActionError) },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            ),
+                        ) {
                             Text(text = stringResource(R.string.action_dismiss))
                         }
                     }
                 }
             }
 
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            FieldOpsSectionCard {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(FieldOpsDimens.SpacingXl),
+                        .padding(FieldOpsDimens.SpacingCardCompact),
                     verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
                 ) {
                     Text(
@@ -207,30 +228,55 @@ private fun TaskDetailContent(
                         horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
                         verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingXs),
                     ) {
+                        if (task.isOverdue) {
+                            OverdueBadge()
+                        }
                         TaskStatusBadge(status = task.status)
                         TaskPriorityBadge(priority = task.priority)
                     }
-                    HorizontalDivider()
                     DetailLabeledSection(
                         label = stringResource(R.string.task_detail_description_label),
                         value = task.description.ifBlank { stringResource(R.string.task_detail_no_description) },
                     )
-                    DetailLabeledSection(
-                        label = stringResource(R.string.task_detail_priority_label),
-                        value = stringResource(task.priority.labelResId()),
-                    )
-                    DetailLabeledSection(
-                        label = stringResource(R.string.task_detail_due_date_label),
-                        value = task.dueDateText ?: stringResource(R.string.task_no_due_date),
-                    )
-                    DetailLabeledSection(
-                        label = stringResource(R.string.task_detail_created_label),
-                        value = task.createdAtText,
-                    )
-                    DetailLabeledSection(
-                        label = stringResource(R.string.task_detail_updated_label),
-                        value = task.updatedAtText,
-                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(FieldOpsDimens.SpacingLg),
+                            verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.task_detail_schedule_heading),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            DetailKeyValueRow(
+                                label = stringResource(R.string.task_detail_priority_label),
+                                value = stringResource(task.priority.labelResId()),
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            DetailKeyValueRow(
+                                label = stringResource(R.string.task_detail_due_date_label),
+                                value = task.dueDateText ?: stringResource(R.string.task_no_due_date),
+                                highlightError = task.isOverdue,
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            DetailKeyValueRow(
+                                label = stringResource(R.string.task_detail_created_label),
+                                value = task.createdAtText,
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            DetailKeyValueRow(
+                                label = stringResource(R.string.task_detail_updated_label),
+                                value = task.updatedAtText,
+                            )
+                        }
+                    }
                 }
             }
 
@@ -239,20 +285,13 @@ private fun TaskDetailContent(
                     text = stringResource(R.string.task_detail_status_label),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
-                    verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingXs),
-                ) {
-                    TaskStatus.entries.forEach { statusOption ->
-                        FilterChip(
-                            selected = task.status == statusOption,
-                            onClick = { onEvent(TaskDetailUiEvent.ChangeStatus(statusOption)) },
-                            enabled = !state.isUpdatingStatus && !state.isDeleting,
-                            label = { Text(text = stringResource(statusOption.labelResId())) },
-                            modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
-                        )
-                    }
-                }
+                FieldOpsSegmentedSelector(
+                    options = TaskStatus.entries,
+                    selectedOption = task.status,
+                    onOptionSelected = { onEvent(TaskDetailUiEvent.ChangeStatus(it)) },
+                    optionLabel = { status -> statusLabels[status.ordinal] },
+                    enabled = !state.isUpdatingStatus && !state.isDeleting,
+                )
             }
 
             Row(
@@ -262,6 +301,7 @@ private fun TaskDetailContent(
                 Button(
                     onClick = { onEvent(TaskDetailUiEvent.EditClicked) },
                     enabled = !state.isDeleting,
+                    shape = MaterialTheme.shapes.extraLarge,
                     modifier = Modifier
                         .weight(1f)
                         .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
@@ -277,6 +317,7 @@ private fun TaskDetailContent(
                 OutlinedButton(
                     onClick = { onEvent(TaskDetailUiEvent.RequestDelete) },
                     enabled = !state.isDeleting,
+                    shape = MaterialTheme.shapes.extraLarge,
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.error,
                     ),
@@ -315,9 +356,39 @@ private fun DetailLabeledSection(
     }
 }
 
+@Composable
+private fun DetailKeyValueRow(
+    label: String,
+    value: String,
+    highlightError: Boolean = false,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (highlightError) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+        )
+    }
+}
+
 @Preview(showBackground = true, name = "Detail Content - Light")
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Detail Content - Dark")
 @Preview(showBackground = true, fontScale = 1.5f, name = "Detail Content - Large Font")
+@Preview(showBackground = true, widthDp = 840, heightDp = 600, name = "Detail Content - Expanded")
 @Composable
 private fun TaskDetailContentPreview() {
     FieldOpsLiteTheme {
@@ -329,9 +400,10 @@ private fun TaskDetailContentPreview() {
                     description = "Verify pressure gauges and record meter readings.",
                     status = TaskStatus.IN_PROGRESS,
                     priority = TaskPriority.HIGH,
-                    dueDateText = "2026-12-22",
+                    dueDateText = "2026-12-16",
                     createdAtText = "2026-12-10 09:00",
                     updatedAtText = "2026-12-12 14:15",
+                    isOverdue = true,
                 ),
             ),
             onEvent = {},

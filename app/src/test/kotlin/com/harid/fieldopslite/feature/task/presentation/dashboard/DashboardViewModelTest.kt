@@ -15,6 +15,7 @@ import com.harid.fieldopslite.feature.task.domain.repository.OwnerScopeProvider
 import com.harid.fieldopslite.feature.task.domain.usecase.GetActiveOwnerScopeUseCase
 import com.harid.fieldopslite.feature.task.domain.usecase.ObserveDashboardSummaryUseCase
 import com.harid.fieldopslite.feature.task.domain.usecase.ObserveTasksUseCase
+import com.harid.fieldopslite.feature.task.domain.usecase.UpdateTaskStatusUseCase
 import com.harid.fieldopslite.feature.task.domain.validation.TaskValidator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -50,6 +51,7 @@ class DashboardViewModelTest {
             taskQueryEvaluator = TaskQueryEvaluator(),
             timeProvider = timeProvider,
         ),
+        updateTaskStatus = UpdateTaskStatusUseCase(repository, validator, timeProvider),
     )
 
     @Test
@@ -89,6 +91,7 @@ class DashboardViewModelTest {
             assertEquals(1, content.summary.todoCount)
             assertEquals(0, content.summary.inProgressCount)
             assertEquals(0, content.summary.completedCount)
+            assertEquals(1, content.summary.overdueCount)
             assertEquals(1, content.summary.upcomingTasks.size)
             assertTrue(content.summary.upcomingTasks.first().isOverdue)
             cancelAndIgnoreRemainingEvents()
@@ -125,6 +128,38 @@ class DashboardViewModelTest {
 
             viewModel.onEvent(DashboardUiEvent.OpenTaskClicked("t-42"))
             assertEquals(DashboardEffect.NavigateToTaskDetail("t-42"), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `FR-002 US1 ChangeTaskStatus updates status and emits ShowMessage on storage failure`() = runTest {
+        repository.seed(
+            Task(
+                id = "t-1",
+                ownerScope = OwnerScope.DeviceLocal,
+                title = "Inspect meter",
+                description = "",
+                priority = TaskPriority.HIGH,
+                status = TaskStatus.TODO,
+                dueDate = LocalDate.of(2026, 12, 17),
+                createdAt = Instant.parse("2026-12-10T00:00:00Z"),
+                updatedAt = Instant.parse("2026-12-10T00:00:00Z"),
+                deletedAt = null,
+                revision = 0L,
+            ),
+        )
+        val viewModel = createViewModel()
+
+        viewModel.effects.test {
+            viewModel.onEvent(DashboardUiEvent.ChangeTaskStatus("t-1", TaskStatus.IN_PROGRESS))
+            advanceUntilIdle()
+            assertEquals(TaskStatus.IN_PROGRESS, repository.snapshotAll().single().status)
+
+            repository.forcedError = TaskError.StorageFailure
+            viewModel.onEvent(DashboardUiEvent.ChangeTaskStatus("t-1", TaskStatus.COMPLETED))
+            advanceUntilIdle()
+            assertEquals(DashboardEffect.ShowMessage(R.string.error_storage_failure), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }

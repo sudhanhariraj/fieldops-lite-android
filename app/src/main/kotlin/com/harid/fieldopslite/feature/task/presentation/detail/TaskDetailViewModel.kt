@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.common.AppOutcome
+import com.harid.fieldopslite.core.common.TimeProvider
 import com.harid.fieldopslite.feature.task.domain.model.TaskError
 import com.harid.fieldopslite.feature.task.domain.model.TaskStatus
 import com.harid.fieldopslite.feature.task.domain.usecase.DeleteTaskUseCase
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 
 /** Entry-scoped ViewModel for inspecting, updating status, and deleting a single task (`US2`, `FR-003`, `FR-007`, `FR-008`). */
 @HiltViewModel(assistedFactory = TaskDetailViewModel.Factory::class)
@@ -43,6 +45,7 @@ constructor(
     private val observeTaskById: ObserveTaskByIdUseCase,
     private val updateTaskStatus: UpdateTaskStatusUseCase,
     private val deleteTask: DeleteTaskUseCase,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -72,13 +75,19 @@ constructor(
                     actionState,
                 ) { outcome, overlay ->
                     when (outcome) {
-                        is AppOutcome.Success -> TaskDetailUiState.Content(
-                            task = outcome.value.toDetailUiModel(),
-                            isUpdatingStatus = overlay.isUpdatingStatus,
-                            isDeleting = overlay.isDeleting,
-                            showDeleteConfirmation = overlay.showDeleteConfirmation,
-                            actionErrorResId = overlay.actionErrorResId,
-                        )
+                        is AppOutcome.Success -> {
+                            val today = timeProvider.now().atZone(ZoneId.systemDefault()).toLocalDate()
+                            val task = outcome.value
+                            val overdue = task.status != TaskStatus.COMPLETED &&
+                                task.dueDate?.isBefore(today) == true
+                            TaskDetailUiState.Content(
+                                task = task.toDetailUiModel(isOverdue = overdue),
+                                isUpdatingStatus = overlay.isUpdatingStatus,
+                                isDeleting = overlay.isDeleting,
+                                showDeleteConfirmation = overlay.showDeleteConfirmation,
+                                actionErrorResId = overlay.actionErrorResId,
+                            )
+                        }
                         is AppOutcome.Failure -> when (outcome.error) {
                             is TaskError.NotFound -> TaskDetailUiState.NotFound(R.string.task_detail_not_found_message)
                             else -> TaskDetailUiState.Error(R.string.task_detail_error_message)

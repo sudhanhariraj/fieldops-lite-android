@@ -53,6 +53,7 @@ class ObserveDashboardSummaryUseCaseTest {
             assertEquals(5, summary.todoCount)
             assertEquals(2, summary.inProgressCount)
             assertEquals(1, summary.completedCount)
+            assertEquals(2, summary.overdueCount)
 
             assertEquals(
                 listOf("t-overdue-1", "t-overdue-2", "t-today", "t-future-1", "t-future-2"),
@@ -64,6 +65,26 @@ class ObserveDashboardSummaryUseCaseTest {
             assertFalse(summary.upcomingTasks[3].isOverdue)
             assertFalse(summary.upcomingTasks[4].isOverdue)
 
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `FR-002 US1 counts all incomplete overdue tasks even when more than 5 due-dated tasks exist`() = runTest {
+        repository.seed(
+            task(id = "completed-past", status = TaskStatus.COMPLETED, dueDate = LocalDate.of(2026, 12, 1)),
+            task(id = "o-1", status = TaskStatus.TODO, dueDate = LocalDate.of(2026, 12, 10)),
+            task(id = "o-2", status = TaskStatus.TODO, dueDate = LocalDate.of(2026, 12, 11)),
+            task(id = "o-3", status = TaskStatus.IN_PROGRESS, dueDate = LocalDate.of(2026, 12, 12)),
+            task(id = "o-4", status = TaskStatus.TODO, dueDate = LocalDate.of(2026, 12, 13)),
+            task(id = "o-5", status = TaskStatus.IN_PROGRESS, dueDate = LocalDate.of(2026, 12, 14)),
+            task(id = "o-6", status = TaskStatus.TODO, dueDate = LocalDate.of(2026, 12, 15)),
+        )
+
+        useCase(OwnerScope.DeviceLocal, ZoneOffset.UTC).test {
+            val outcome = awaitItem() as AppOutcome.Success
+            assertEquals(6, outcome.value.overdueCount)
+            assertEquals(5, outcome.value.upcomingTasks.size)
             cancelAndIgnoreRemainingEvents()
         }
     }

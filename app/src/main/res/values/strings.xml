@@ -36,6 +36,11 @@
     <string name="dashboard_empty_message">Create your first task to start tracking field work offline.</string>
     <string name="dashboard_no_upcoming_message">No upcoming tasks with due dates right now.</string>
     <string name="dashboard_error_message">Unable to load your task overview right now.</string>
+    <plurals name="dashboard_overdue_attention">
+        <item quantity="one">%1$d overdue task needs attention</item>
+        <item quantity="other">%1$d overdue tasks need attention</item>
+    </plurals>
+    <string name="dashboard_overdue_action">Review</string>
 
     <!-- Task List -->
     <string name="task_list_title">Tasks</string>
@@ -54,6 +59,11 @@
     <string name="task_list_no_results_message">Try adjusting your search query or clearing active filters.</string>
     <string name="task_list_clear_criteria">Clear filters</string>
     <string name="task_list_error_message">Unable to load tasks right now.</string>
+    <plurals name="task_list_count">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <string name="task_list_order_label">Order</string>
     <string name="task_no_due_date">No due date</string>
     <string name="task_due_date_prefix">Due %1$s</string>
 
@@ -66,6 +76,7 @@
     <string name="task_detail_due_date_label">Due date</string>
     <string name="task_detail_created_label">Created</string>
     <string name="task_detail_updated_label">Last updated</string>
+    <string name="task_detail_schedule_heading">Schedule &amp; activity</string>
     <string name="task_detail_edit">Edit</string>
     <string name="task_detail_delete">Delete</string>
     <string name="task_detail_not_found_title">Task not found</string>
@@ -81,10 +92,16 @@
     <string name="task_form_create_title">New task</string>
     <string name="task_form_edit_title">Edit task</string>
     <string name="task_form_title_label">Title</string>
+    <string name="task_form_title_placeholder">e.g., Inspect substation valve</string>
     <string name="task_form_description_label">Description</string>
+    <string name="task_form_description_placeholder">Add notes, unit ID, or safety context</string>
     <string name="task_form_priority_label">Priority</string>
     <string name="task_form_status_label">Status</string>
     <string name="task_form_due_date_label">Due date</string>
+    <string name="task_form_due_today">Today</string>
+    <string name="task_form_due_tomorrow">Tomorrow</string>
+    <string name="task_form_due_next_week">Next week</string>
+    <string name="task_form_pick_date">Pick date</string>
     <string name="task_form_choose_due_date">Choose due date</string>
     <string name="task_form_clear_due_date">Clear due date</string>
     <string name="task_form_save">Save task</string>

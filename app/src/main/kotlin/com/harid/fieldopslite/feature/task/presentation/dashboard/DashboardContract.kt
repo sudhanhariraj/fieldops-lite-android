@@ -3,6 +3,7 @@ package com.harid.fieldopslite.feature.task.presentation.dashboard
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.harid.fieldopslite.feature.task.domain.model.DashboardSummary
+import com.harid.fieldopslite.feature.task.domain.model.TaskStatus
 import com.harid.fieldopslite.feature.task.presentation.mapper.TaskListItemUiModel
 import com.harid.fieldopslite.feature.task.presentation.mapper.toListItemUiModel
 
@@ -13,6 +14,7 @@ data class DashboardSummaryUiModel(
     val inProgressCount: Int,
     val completedCount: Int,
     val upcomingTasks: List<TaskListItemUiModel>,
+    val overdueCount: Int = 0,
 )
 
 fun DashboardSummary.toUiModel(): DashboardSummaryUiModel = DashboardSummaryUiModel(
@@ -21,6 +23,7 @@ fun DashboardSummary.toUiModel(): DashboardSummaryUiModel = DashboardSummaryUiMo
     inProgressCount = inProgressCount,
     completedCount = completedCount,
     upcomingTasks = upcomingTasks.map { item -> item.task.toListItemUiModel(isOverdue = item.isOverdue) },
+    overdueCount = overdueCount,
 )
 
 sealed interface DashboardUiState {
@@ -41,6 +44,8 @@ sealed interface DashboardUiEvent {
     data object ViewAllTasksClicked : DashboardUiEvent
 
     data class OpenTaskClicked(val taskId: String) : DashboardUiEvent
+
+    data class ChangeTaskStatus(val taskId: String, val newStatus: TaskStatus) : DashboardUiEvent
 }
 
 sealed interface DashboardEffect {
@@ -49,4 +54,6 @@ sealed interface DashboardEffect {
     data object NavigateToTaskList : DashboardEffect
 
     data class NavigateToTaskDetail(val taskId: String) : DashboardEffect
+
+    data class ShowMessage(@param:StringRes val messageResId: Int) : DashboardEffect
 }

@@ -125,4 +125,28 @@ class TaskDetailScreenTest {
         composeTestRule.onNodeWithText(activity.getString(R.string.task_detail_not_found_message))
             .assertIsDisplayed()
     }
+
+    @Test
+    fun overdueAndActionError_FR004_US4_displaysOverdueBadgeAndDismissesActionError() {
+        val activity = composeTestRule.activity
+        val events = mutableListOf<TaskDetailUiEvent>()
+
+        composeTestRule.setContent {
+            FieldOpsLiteTheme {
+                TaskDetailScreen(
+                    uiState = TaskDetailUiState.Content(
+                        task = sampleUiModel().copy(isOverdue = true),
+                        actionErrorResId = R.string.error_storage_failure,
+                    ),
+                    onEvent = events::add,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(activity.getString(R.string.badge_overdue)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.error_storage_failure)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.action_dismiss)).performClick()
+
+        assertEquals(listOf(TaskDetailUiEvent.DismissActionError), events)
+    }
 }

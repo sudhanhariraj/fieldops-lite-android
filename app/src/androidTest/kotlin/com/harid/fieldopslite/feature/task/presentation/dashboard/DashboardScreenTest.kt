@@ -141,4 +141,85 @@ class DashboardScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
     }
+
+    @Test
+    fun overdueStripAndQuickStatus_FR001_US1_showsOverdueStripNavigatesAndTogglesTaskStatus() {
+        val activity = composeTestRule.activity
+        val recordedEvents = mutableListOf<DashboardUiEvent>()
+
+        composeTestRule.setContent {
+            FieldOpsLiteTheme {
+                DashboardScreen(
+                    uiState = DashboardUiState.Content(
+                        summary = DashboardSummaryUiModel(
+                            totalCount = 4,
+                            todoCount = 2,
+                            inProgressCount = 1,
+                            completedCount = 1,
+                            overdueCount = 2,
+                            upcomingTasks = listOf(
+                                TaskListItemUiModel(
+                                    id = "t-1",
+                                    title = "Check breaker",
+                                    description = "Bay 2",
+                                    priority = TaskPriority.HIGH,
+                                    status = TaskStatus.TODO,
+                                    dueDateText = "2026-12-16",
+                                    isOverdue = true,
+                                ),
+                            ),
+                        ),
+                    ),
+                    onEvent = recordedEvents::add,
+                )
+            }
+        }
+
+        val overdueBannerText = activity.resources.getQuantityString(
+            R.plurals.dashboard_overdue_attention,
+            2,
+            2,
+        )
+        composeTestRule.onNodeWithText(overdueBannerText).assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithContentDescription(activity.getString(R.string.cd_status_toggle_todo))
+            .performClick()
+
+        assertEquals(
+            listOf(
+                DashboardUiEvent.ViewAllTasksClicked,
+                DashboardUiEvent.ChangeTaskStatus("t-1", TaskStatus.IN_PROGRESS),
+            ),
+            recordedEvents,
+        )
+    }
+
+    @Test
+    fun zeroOverdue_FR001_US1_omitsOverdueHighlightStrip() {
+        val activity = composeTestRule.activity
+
+        composeTestRule.setContent {
+            FieldOpsLiteTheme {
+                DashboardScreen(
+                    uiState = DashboardUiState.Content(
+                        summary = DashboardSummaryUiModel(
+                            totalCount = 2,
+                            todoCount = 1,
+                            inProgressCount = 1,
+                            completedCount = 0,
+                            overdueCount = 0,
+                            upcomingTasks = emptyList(),
+                        ),
+                    ),
+                    onEvent = {},
+                )
+            }
+        }
+
+        val bannerText = activity.resources.getQuantityString(
+            R.plurals.dashboard_overdue_attention,
+            0,
+            0,
+        )
+        composeTestRule.onNodeWithText(bannerText).assertDoesNotExist()
+    }
 }

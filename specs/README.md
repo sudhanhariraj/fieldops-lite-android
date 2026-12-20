@@ -10,8 +10,8 @@ This backlog describes the product in ten independently reviewable features. It 
 | 002 | [Domain and local persistence](002-domain-local-persistence/spec.md) | 001 | Done (Merged) | 23/23 | PR #3 (Merged) | CI Passed (Build + Unit + UI) | `feature/002-domain-local-persistence` (`9bd2e63`) |
 | 003 | [Task management experience](003-task-management-ui/spec.md) | 002 | Done (Merged) | 47/47 | PR #4 (Merged) | CI Passed (Build + Unit + UI) | `feature/003-task-management-ui` (`2d165ad`) |
 | 004 | [Modern UI design system & navigation shell](004-ui-design-system/spec.md) | 003 | Done (Merged) | 14/14 | PR #5 (Merged) | CI Passed (Build + Unit + UI) | `feature/004-ui-design-system` (`b9f412d`) |
-| 005 | Modern UI revamp for core screens *(planned)* | 004 | Next | — | — | — | Dashboard, Task List, Detail, Form, Settings, Placeholders |
-| 006 | [Authentication and account management](006-authentication/spec.md) | 002–005 | Yet to be done (Draft) | — | — | — | Uses new `004`–`005` UI |
+| 005 | [Modern UI revamp for core screens](005-ui-screens-revamp/spec.md) | 004 | In Review (PR Open) | 28/28 | Open (targeting `main`) | Local + Emulator Passed (`79` unit, `41` UI) | `feature/005-ui-screens-revamp` |
+| 006 | [Authentication and account management](006-authentication/spec.md) | 002–005 | Next (Draft) | — | — | — | Uses new `004`–`005` UI |
 | 007 | [Firebase remote data](007-firebase-remote-data/spec.md) | 002, 006 | Yet to be done (Draft) | — | — | — | Pending 006 |
 | 008 | [Offline synchronization engine](008-offline-sync-engine/spec.md) | 002, 006, 007 | Yet to be done (Draft) | — | — | — | Pending 006, 007 |
 | 009 | [Conflict resolution and reliability](009-conflict-resolution-reliability/spec.md) | 008 | Yet to be done (Draft) | — | — | — | Pending 008 |
@@ -32,4 +32,5 @@ The account ownership and anonymous local-task policy must be decided in Feature
 ## Backlog status
 
 - **Completed & merged**: Features `001` (PR #1), `002` (PR #3), `003` (PR #4), and `004` (PR #5).
-- **Up next**: Feature `005` (Core screens UI revamp), followed by `006`–`010`.
+- **In review (PR open)**: Feature `005` (`feature/005-ui-screens-revamp`) — modern Material 3 revamp across all core screens (`28/28` tasks complete; local + emulator verification passed; PR targeting `main`).
+- **Up next**: Feature `006` (Authentication and account management), followed by `007`–`010`.

@@ -1,6 +1,8 @@
 package com.harid.fieldopslite.feature.settings.presentation
 
 import android.content.res.Configuration
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,10 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.harid.fieldopslite.R
+import com.harid.fieldopslite.core.designsystem.component.FieldOpsSectionCard
 import com.harid.fieldopslite.core.designsystem.component.FieldOpsTopAppBar
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsDimens
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
@@ -65,8 +69,8 @@ fun SettingsRoute(
 }
 
 /**
- * Stateless Settings screen displaying read-only system appearance (`FR-009`),
- * clearly marked Account/Sync placeholders, and application metadata.
+ * Stateless Settings screen displaying grouped tonal sections for Appearance (`FR-009`),
+ * Account/Sync placeholders, and application metadata (`US5`, `FR-007`).
  */
 @Composable
 fun SettingsScreen(
@@ -86,6 +90,7 @@ fun SettingsScreen(
             is SettingsUiState.Error -> CenteredStatusMessage(
                 title = stringResource(R.string.settings_title),
                 message = stringResource(uiState.messageResId),
+                iconResId = R.drawable.ic_warning,
                 actionLabel = stringResource(R.string.action_try_again),
                 onAction = { onEvent(SettingsUiEvent.Retry) },
                 modifier = Modifier.padding(innerPadding),
@@ -119,18 +124,28 @@ private fun SettingsContent(
             verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingLg),
         ) {
             SettingsSectionTitle(title = stringResource(R.string.settings_appearance_heading))
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                SettingsValueRow(
-                    label = stringResource(R.string.settings_appearance_label),
-                    value = stringResource(state.appearanceSummaryResId),
-                    modifier = Modifier.padding(FieldOpsDimens.SpacingLg),
-                )
+            FieldOpsSectionCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(FieldOpsDimens.SpacingLg),
+                    horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SettingsTonalIconBadge(iconResId = R.drawable.ic_palette)
+                    SettingsValueRow(
+                        label = stringResource(R.string.settings_appearance_label),
+                        value = stringResource(state.appearanceSummaryResId),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
 
             SettingsSectionTitle(title = stringResource(R.string.settings_account_heading))
             SettingsPlaceholderCard(
                 title = stringResource(R.string.destination_account_title),
                 summary = stringResource(R.string.settings_account_unavailable),
+                iconResId = R.drawable.ic_person,
                 onClick = { onEvent(SettingsUiEvent.OpenAccountPlaceholder) },
             )
 
@@ -138,27 +153,36 @@ private fun SettingsContent(
             SettingsPlaceholderCard(
                 title = stringResource(R.string.destination_sync_status_title),
                 summary = stringResource(R.string.settings_sync_unavailable),
+                iconResId = R.drawable.ic_sync,
                 onClick = { onEvent(SettingsUiEvent.OpenSyncStatusPlaceholder) },
             )
 
             SettingsSectionTitle(title = stringResource(R.string.settings_about_heading))
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            FieldOpsSectionCard {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(FieldOpsDimens.SpacingLg),
                     verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
                 ) {
-                    SettingsValueRow(
-                        label = stringResource(R.string.settings_app_name_label),
-                        value = state.appInfo.appName,
-                    )
-                    HorizontalDivider()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SettingsTonalIconBadge(iconResId = R.drawable.ic_info)
+                        SettingsValueRow(
+                            label = stringResource(R.string.settings_app_name_label),
+                            value = state.appInfo.appName,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsValueRow(
                         label = stringResource(R.string.settings_app_version_label),
                         value = state.appInfo.versionName,
                     )
-                    HorizontalDivider()
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsValueRow(
                         label = stringResource(R.string.settings_storage_mode_label),
                         value = stringResource(R.string.settings_storage_mode_local),
@@ -170,10 +194,31 @@ private fun SettingsContent(
 }
 
 @Composable
+private fun SettingsTonalIconBadge(
+    @DrawableRes iconResId: Int,
+) {
+    Surface(
+        modifier = Modifier.size(FieldOpsDimens.SettingsIconBadgeSize),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(iconResId),
+                contentDescription = null,
+                modifier = Modifier.size(FieldOpsDimens.IconSm),
+            )
+        }
+    }
+}
+
+@Composable
 private fun SettingsSectionTitle(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
     )
 }
 
@@ -205,13 +250,13 @@ private fun SettingsValueRow(
 private fun SettingsPlaceholderCard(
     title: String,
     summary: String,
+    @DrawableRes iconResId: Int,
     onClick: () -> Unit,
 ) {
-    ElevatedCard(
-        onClick = onClick,
+    FieldOpsSectionCard(
         modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+            .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget)
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
         Row(
             modifier = Modifier
@@ -220,6 +265,7 @@ private fun SettingsPlaceholderCard(
             horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            SettingsTonalIconBadge(iconResId = iconResId)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingXs),
@@ -233,8 +279,8 @@ private fun SettingsPlaceholderCard(
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     ) {
                         Text(

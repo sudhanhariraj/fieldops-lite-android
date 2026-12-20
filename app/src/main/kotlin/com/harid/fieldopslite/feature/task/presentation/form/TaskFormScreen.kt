@@ -20,19 +20,23 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,12 +46,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.harid.fieldopslite.R
+import com.harid.fieldopslite.core.designsystem.component.FieldOpsSegmentedSelector
 import com.harid.fieldopslite.core.designsystem.component.FieldOpsTopAppBar
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsDimens
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
@@ -94,7 +100,10 @@ fun TaskFormRoute(
     )
 }
 
-/** Stateless Create/Edit task form screen with calendar due date, domain validation, and unsaved-change guard. */
+/**
+ * Stateless Create/Edit task form screen with soft borderless tonal inputs directly on the canvas,
+ * 1-tap quick due-date chips, connected Priority/Status selectors, and sticky bottom CTA (`US3`, `FR-005`).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskFormScreen(
@@ -129,152 +138,21 @@ fun TaskFormScreen(
             uiState.loadErrorResId != null -> CenteredStatusMessage(
                 title = stringResource(titleResId),
                 message = stringResource(uiState.loadErrorResId),
+                iconResId = R.drawable.ic_warning,
                 actionLabel = stringResource(R.string.action_try_again),
                 onAction = { onEvent(TaskFormUiEvent.RetryLoad) },
                 modifier = Modifier.padding(innerPadding),
             )
-            else -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding)
-                        .imePadding()
-                        .verticalScroll(rememberScrollState())
-                        .padding(FieldOpsDimens.SpacingLg),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = FieldOpsDimens.MaxContentWidth),
-                        verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingLg),
-                    ) {
-                        if (uiState.generalErrorResId != null) {
-                            Text(
-                                text = uiState.generalErrorResId.asString(),
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-
-                        OutlinedTextField(
-                            value = uiState.title,
-                            onValueChange = { onEvent(TaskFormUiEvent.TitleChanged(it)) },
-                            label = { Text(text = stringResource(R.string.task_form_title_label)) },
-                            isError = uiState.titleError != null,
-                            supportingText = uiState.titleError?.let { error ->
-                                { Text(text = error.asString()) }
-                            },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
-                        OutlinedTextField(
-                            value = uiState.description,
-                            onValueChange = { onEvent(TaskFormUiEvent.DescriptionChanged(it)) },
-                            label = { Text(text = stringResource(R.string.task_form_description_label)) },
-                            isError = uiState.descriptionError != null,
-                            supportingText = uiState.descriptionError?.let { error ->
-                                { Text(text = error.asString()) }
-                            },
-                            minLines = 3,
-                            maxLines = 6,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
-                        Column(verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm)) {
-                            Text(
-                                text = stringResource(R.string.task_form_priority_label),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
-                                verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingXs),
-                            ) {
-                                TaskPriority.entries.forEach { priority ->
-                                    FilterChip(
-                                        selected = uiState.priority == priority,
-                                        onClick = { onEvent(TaskFormUiEvent.PriorityChanged(priority)) },
-                                        label = { Text(text = stringResource(priority.labelResId())) },
-                                        modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
-                                    )
-                                }
-                            }
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm)) {
-                            Text(
-                                text = stringResource(R.string.task_form_status_label),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
-                                verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingXs),
-                            ) {
-                                TaskStatus.entries.forEach { status ->
-                                    FilterChip(
-                                        selected = uiState.status == status,
-                                        onClick = { onEvent(TaskFormUiEvent.StatusChanged(status)) },
-                                        label = { Text(text = stringResource(status.labelResId())) },
-                                        modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
-                                    )
-                                }
-                            }
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm)) {
-                            Text(
-                                text = stringResource(R.string.task_form_due_date_label),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                            Text(
-                                text = uiState.dueDate?.let(::formatCalendarDate)
-                                    ?: stringResource(R.string.task_no_due_date),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
-                            ) {
-                                OutlinedButton(
-                                    onClick = { showDatePicker = true },
-                                    modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_calendar),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(FieldOpsDimens.IconSm),
-                                    )
-                                    Spacer(modifier = Modifier.width(FieldOpsDimens.SpacingSm))
-                                    Text(text = stringResource(R.string.task_form_choose_due_date))
-                                }
-                                if (uiState.dueDate != null) {
-                                    TextButton(
-                                        onClick = { onEvent(TaskFormUiEvent.DueDateChanged(null)) },
-                                        modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
-                                    ) {
-                                        Text(text = stringResource(R.string.task_form_clear_due_date))
-                                    }
-                                }
-                            }
-                        }
-
-                        Button(
-                            onClick = { onEvent(TaskFormUiEvent.SaveClicked) },
-                            enabled = !uiState.isSaving,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    if (uiState.isSaving) R.string.task_form_saving else R.string.task_form_save,
-                                ),
-                            )
-                        }
-                    }
-                }
-            }
+            else -> TaskFormBody(
+                uiState = uiState,
+                onEvent = onEvent,
+                onOpenDatePicker = { showDatePicker = true },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .imePadding(),
+            )
         }
 
         if (showDatePicker) {
@@ -330,9 +208,263 @@ fun TaskFormScreen(
     }
 }
 
+@Composable
+private fun TaskFormBody(
+    uiState: TaskFormUiState,
+    onEvent: (TaskFormUiEvent) -> Unit,
+    onOpenDatePicker: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val inputColors = TextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        errorContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f),
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
+        errorIndicatorColor = Color.Transparent,
+    )
+    val scrollState = rememberScrollState()
+    val priorityLabels = TaskPriority.entries.map { stringResource(it.labelResId()) }
+    val statusLabels = TaskStatus.entries.map { stringResource(it.labelResId()) }
+
+    Column(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .padding(FieldOpsDimens.SpacingLg),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = FieldOpsDimens.MaxContentWidth),
+                verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingLg),
+            ) {
+                if (uiState.generalErrorResId != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ) {
+                        Text(
+                            text = uiState.generalErrorResId.asString(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(FieldOpsDimens.SpacingMd),
+                        )
+                    }
+                }
+
+                TextField(
+                    value = uiState.title,
+                    onValueChange = { onEvent(TaskFormUiEvent.TitleChanged(it)) },
+                    label = { Text(text = stringResource(R.string.task_form_title_label)) },
+                    placeholder = { Text(text = stringResource(R.string.task_form_title_placeholder)) },
+                    isError = uiState.titleError != null,
+                    supportingText = uiState.titleError?.let { error ->
+                        { Text(text = error.asString()) }
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.large,
+                    colors = inputColors,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                TextField(
+                    value = uiState.description,
+                    onValueChange = { onEvent(TaskFormUiEvent.DescriptionChanged(it)) },
+                    label = { Text(text = stringResource(R.string.task_form_description_label)) },
+                    placeholder = { Text(text = stringResource(R.string.task_form_description_placeholder)) },
+                    isError = uiState.descriptionError != null,
+                    supportingText = uiState.descriptionError?.let { error ->
+                        { Text(text = error.asString()) }
+                    },
+                    minLines = 3,
+                    maxLines = 6,
+                    shape = MaterialTheme.shapes.large,
+                    colors = inputColors,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm)) {
+                    Text(
+                        text = stringResource(R.string.task_form_priority_label),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    FieldOpsSegmentedSelector(
+                        options = TaskPriority.entries,
+                        selectedOption = uiState.priority,
+                        onOptionSelected = { onEvent(TaskFormUiEvent.PriorityChanged(it)) },
+                        optionLabel = { priority -> priorityLabels[priority.ordinal] },
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm)) {
+                    Text(
+                        text = stringResource(R.string.task_form_status_label),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    FieldOpsSegmentedSelector(
+                        options = TaskStatus.entries,
+                        selectedOption = uiState.status,
+                        onOptionSelected = { onEvent(TaskFormUiEvent.StatusChanged(it)) },
+                        optionLabel = { status -> statusLabels[status.ordinal] },
+                    )
+                }
+
+                QuickDueDateSection(
+                    dueDate = uiState.dueDate,
+                    referenceDate = uiState.referenceDate,
+                    onSelectDate = { onEvent(TaskFormUiEvent.DueDateChanged(it)) },
+                    onPickDate = onOpenDatePicker,
+                )
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = FieldOpsDimens.BottomActionElevation,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = FieldOpsDimens.SpacingLg,
+                        vertical = FieldOpsDimens.SpacingMd,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Button(
+                    onClick = { onEvent(TaskFormUiEvent.SaveClicked) },
+                    enabled = !uiState.isSaving,
+                    shape = MaterialTheme.shapes.extraLarge,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = FieldOpsDimens.MaxContentWidth)
+                        .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (uiState.isSaving) R.string.task_form_saving else R.string.task_form_save,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickDueDateSection(
+    dueDate: LocalDate?,
+    referenceDate: LocalDate,
+    onSelectDate: (LocalDate?) -> Unit,
+    onPickDate: () -> Unit,
+) {
+    val todayDate = referenceDate
+    val tomorrowDate = referenceDate.plusDays(1)
+    val nextWeekDate = referenceDate.plusDays(7)
+    val chipColors = FilterChipDefaults.filterChipColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.task_form_due_date_label),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Text(
+                text = dueDate?.let(::formatCalendarDate)
+                    ?: stringResource(R.string.task_no_due_date),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (dueDate != null) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
+            verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingXs),
+        ) {
+            FilterChip(
+                selected = dueDate == todayDate,
+                onClick = { onSelectDate(todayDate) },
+                label = { Text(text = stringResource(R.string.task_form_due_today)) },
+                colors = chipColors,
+                border = null,
+                modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+            )
+            FilterChip(
+                selected = dueDate == tomorrowDate,
+                onClick = { onSelectDate(tomorrowDate) },
+                label = { Text(text = stringResource(R.string.task_form_due_tomorrow)) },
+                colors = chipColors,
+                border = null,
+                modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+            )
+            FilterChip(
+                selected = dueDate == nextWeekDate,
+                onClick = { onSelectDate(nextWeekDate) },
+                label = { Text(text = stringResource(R.string.task_form_due_next_week)) },
+                colors = chipColors,
+                border = null,
+                modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+            )
+            AssistChip(
+                onClick = onPickDate,
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_calendar),
+                        contentDescription = null,
+                        modifier = Modifier.size(FieldOpsDimens.IconSm),
+                    )
+                },
+                label = { Text(text = stringResource(R.string.task_form_pick_date)) },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    labelColor = MaterialTheme.colorScheme.onSurface,
+                    leadingIconContentColor = MaterialTheme.colorScheme.primary,
+                ),
+                border = null,
+                modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+            )
+            if (dueDate != null) {
+                TextButton(
+                    onClick = { onSelectDate(null) },
+                    modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = null,
+                        modifier = Modifier.size(FieldOpsDimens.IconSm),
+                    )
+                    Spacer(modifier = Modifier.width(FieldOpsDimens.SpacingXs))
+                    Text(text = stringResource(R.string.task_form_clear_due_date))
+                }
+            }
+        }
+    }
+}
+
 @Preview(showBackground = true, name = "Form Create - Light")
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Form Create - Dark")
 @Preview(showBackground = true, fontScale = 1.5f, name = "Form Create - Large Font")
+@Preview(showBackground = true, widthDp = 840, heightDp = 600, name = "Form Create - Expanded")
 @Composable
 private fun TaskFormCreatePreview() {
     FieldOpsLiteTheme {
@@ -342,6 +474,7 @@ private fun TaskFormCreatePreview() {
                 title = "Inspect generator",
                 description = "Check coolant & oil pressure",
                 dueDate = LocalDate.of(2026, 12, 24),
+                referenceDate = LocalDate.of(2026, 12, 20),
             ),
             onEvent = {},
         )
@@ -357,6 +490,7 @@ private fun TaskFormErrorPreview() {
             uiState = TaskFormUiState(
                 mode = TaskFormMode.CREATE,
                 titleError = UiText.Resource(R.string.error_blank_title),
+                referenceDate = LocalDate.of(2026, 12, 20),
             ),
             onEvent = {},
         )
