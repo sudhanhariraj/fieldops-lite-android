@@ -91,7 +91,6 @@ internal fun PlaceholderDestinationScaffold(
             FieldOpsTopAppBar(
                 title = stringResource(titleResId),
                 onNavigateBack = { onEvent(PlaceholderDestinationUiEvent.NavigateBack) },
-                centered = true,
             )
         },
     ) { innerPadding ->
@@ -135,7 +134,6 @@ fun UnavailableDestinationScreen(
             FieldOpsTopAppBar(
                 title = stringResource(R.string.destination_unavailable_title),
                 onNavigateBack = onNavigateBack,
-                centered = true,
             )
         },
     ) { innerPadding ->

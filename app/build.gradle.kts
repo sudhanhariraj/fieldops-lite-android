@@ -70,8 +70,13 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.javax.inject)
+
+    // Firebase (via BoM, non-ktx modules)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
 
     // Architecture Components
     implementation(libs.androidx.lifecycle.runtime.compose)

@@ -133,6 +133,12 @@
     <string name="settings_appearance_system">Follows system theme</string>
     <string name="settings_account_heading">Account</string>
     <string name="settings_account_unavailable">Not configured · Authentication unavailable</string>
+    <string name="settings_account_signed_out">Signed out · Local device storage</string>
+    <string name="settings_account_expired">Session expired · Sign in again</string>
+    <string name="settings_account_unconfigured">Sign-in setup pending · Local device storage</string>
+    <string name="settings_account_signed_in_badge">Signed in</string>
+    <string name="settings_account_local_badge">Local only</string>
+    <string name="settings_account_expired_badge">Expired</string>
     <string name="settings_sync_heading">Synchronization</string>
     <string name="settings_sync_unavailable">Offline local only · Sync unavailable</string>
     <string name="settings_unavailable_badge">Unavailable</string>
@@ -142,6 +148,61 @@
     <string name="settings_storage_mode_label">Storage mode</string>
     <string name="settings_storage_mode_local">Local device storage</string>
     <string name="settings_error_message">Unable to load application information.</string>
+
+    <!-- Authentication & Account -->
+    <string name="auth_mode_sign_in">Sign in</string>
+    <string name="auth_mode_register">Register</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_email_placeholder">worker@company.com</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_password_placeholder">Enter password</string>
+    <string name="auth_confirm_password_label">Confirm password</string>
+    <string name="auth_confirm_password_placeholder">Re-enter password</string>
+    <string name="auth_cd_show_password">Show password</string>
+    <string name="auth_cd_hide_password">Hide password</string>
+    <string name="auth_action_sign_in">Sign in</string>
+    <string name="auth_action_register">Create account</string>
+    <string name="auth_action_signing_in">Signing in…</string>
+    <string name="auth_action_registering">Creating account…</string>
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_reset_title">Reset password</string>
+    <string name="auth_reset_message">Enter your account email and we will send you a password reset link.</string>
+    <string name="auth_reset_send">Send reset link</string>
+    <string name="auth_reset_sending">Sending…</string>
+    <string name="auth_reset_sent_message">Password reset instructions have been sent to %1$s.</string>
+    <string name="auth_session_active_badge">Active session</string>
+    <string name="auth_session_expired_title">Session expired</string>
+    <string name="auth_session_expired_message">Please sign in again to continue managing your account. Your local account tasks remain safely stored.</string>
+    <string name="auth_unconfigured_title">Firebase authentication unavailable</string>
+    <string name="auth_unconfigured_message">Firebase configuration is not present in this build. You can keep using all offline local task features without signing in.</string>
+    <string name="auth_isolation_note">Signing out keeps your account tasks and pending changes safely stored in your isolated partition and separate from local device tasks.</string>
+    <string name="auth_pending_changes_label">Unsynchronized changes</string>
+    <plurals name="auth_pending_changes_count">
+        <item quantity="one">%1$d pending change</item>
+        <item quantity="other">%1$d pending changes</item>
+    </plurals>
+    <string name="auth_action_sign_out">Sign out</string>
+    <string name="auth_sign_out_warning_title">Unsynchronized changes</string>
+    <plurals name="auth_sign_out_warning_message">
+        <item quantity="one">You have %1$d unsynchronized pending change. Signing out keeps it safely in your isolated account partition until you sign back in.</item>
+        <item quantity="other">You have %1$d unsynchronized pending changes. Signing out keeps them safely in your isolated account partition until you sign back in.</item>
+    </plurals>
+
+    <!-- Validation & Error messages mapped from Domain AuthError -->
+    <string name="error_auth_blank_email">Email cannot be blank.</string>
+    <string name="error_auth_invalid_email">Enter a valid email address.</string>
+    <string name="error_auth_blank_password">Password cannot be blank.</string>
+    <string name="error_auth_weak_password" tools:ignore="PluralsCandidate">Password must be at least %1$d characters.</string>
+    <string name="error_auth_passwords_do_not_match">Passwords do not match.</string>
+    <string name="error_auth_invalid_credentials">Email or password is incorrect.</string>
+    <string name="error_auth_email_in_use">An account with this email already exists.</string>
+    <string name="error_auth_account_not_found">No account was found for that email address.</string>
+    <string name="error_auth_user_disabled">This account has been disabled.</string>
+    <string name="error_auth_too_many_requests">Too many attempts right now. Please wait and try again.</string>
+    <string name="error_auth_network_unavailable">Network unavailable. Connect to the internet and try again.</string>
+    <string name="error_auth_not_configured">Firebase authentication is not configured in this build.</string>
+    <string name="error_auth_requires_recent_login">Please sign in again to complete this action.</string>
+    <string name="error_auth_unknown">Authentication could not be completed right now. Please try again.</string>
 
     <!-- Design System & Status Accessibility -->
     <string name="cd_status_toggle_todo">Mark task status from To do</string>

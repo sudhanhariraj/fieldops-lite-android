@@ -23,9 +23,9 @@ data class TaskDetailKey(val taskId: String) : NavKey
 @Serializable
 data class TaskFormKey(val taskId: String? = null) : NavKey
 
-/** Placeholder Navigation 3 route key for Account (hosted from Settings). */
+/** Navigation 3 route key for Account management (hosted from Settings). */
 @Serializable
-data object AccountPlaceholderKey : NavKey
+data object AccountKey : NavKey
 
 /** Placeholder Navigation 3 route key for Sync Status (hosted from Settings). */
 @Serializable

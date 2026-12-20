@@ -25,10 +25,12 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -160,6 +162,10 @@ fun TaskFormScreen(
             val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
             DatePickerDialog(
                 onDismissRequest = { showDatePicker = false },
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = DatePickerDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                ),
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -186,6 +192,8 @@ fun TaskFormScreen(
         if (uiState.showDiscardDialog) {
             AlertDialog(
                 onDismissRequest = { onEvent(TaskFormUiEvent.DismissDiscardDialog) },
+                shape = MaterialTheme.shapes.extraLarge,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 title = { Text(text = stringResource(R.string.task_form_discard_title)) },
                 text = { Text(text = stringResource(R.string.task_form_discard_message)) },
                 confirmButton = {
@@ -324,10 +332,10 @@ private fun TaskFormBody(
             }
         }
 
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = FieldOpsDimens.BottomActionElevation,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
         ) {
             Box(
                 modifier = Modifier
