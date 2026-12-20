@@ -1,6 +1,6 @@
 # Feature Specification: Firebase Remote Data
 
-**Feature Branch**: `005-firebase-remote-data`
+**Feature Branch**: `007-firebase-remote-data`
 **Created**: 2026-12-15
 **Status**: Draft
 **Input**: Add a secure, user-scoped remote task store and revision-aware operations that can report concurrent edits without overwriting data silently.
@@ -96,14 +96,14 @@ As a user, remote access controls prevent me from reading or changing another us
 
 ## Assumptions
 
-- Firebase Authentication supplies the stable owner ID defined by Feature 004.
+- Firebase Authentication supplies the stable owner ID defined by Feature 006.
 - Cloud Firestore is the intended remote store from the shared product context; its implementation is decided in the plan.
 - Feature 002 defines task fields and ownership semantics.
 
 ## Dependencies
 
-- Depends on Features 002 and 004.
-- Unblocks Feature 006.
+- Depends on Features 002 and 006.
+- Unblocks Feature 008.
 
 ## Explicit Exclusions
 

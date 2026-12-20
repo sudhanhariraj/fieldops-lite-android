@@ -1,6 +1,6 @@
 # Feature Specification: Authentication and Account Management
 
-**Feature Branch**: `004-authentication`
+**Feature Branch**: `006-authentication`
 **Created**: 2026-12-15
 **Status**: Draft
 **Input**: Let users establish and manage an authenticated account while preserving strict isolation of locally stored task data and pending changes.
@@ -101,8 +101,8 @@ As a user sharing a device, I cannot see or modify another account's tasks or pe
 
 ## Dependencies
 
-- Depends on Features 001–003 and the owner/local-task decision in Feature 002.
-- Unblocks Features 005 and 006.
+- Depends on Features 001–005 and the owner/local-task decision in Feature 002.
+- Unblocks Features 007 and 008.
 
 ## Explicit Exclusions
 

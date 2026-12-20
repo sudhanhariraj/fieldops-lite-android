@@ -16,29 +16,24 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.harid.fieldopslite.R
+import com.harid.fieldopslite.core.designsystem.component.FieldOpsTopAppBar
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsDimens
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
 import com.harid.fieldopslite.feature.home.domain.FoundationDestination
@@ -75,7 +70,6 @@ internal fun PlaceholderDestinationRouteHost(
 }
 
 /** Shared adaptive scaffold used by dedicated placeholder destination screens. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlaceholderDestinationScaffold(
     @StringRes titleResId: Int,
@@ -86,28 +80,12 @@ internal fun PlaceholderDestinationScaffold(
 ) {
     Scaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(text = stringResource(titleResId)) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = { onEvent(PlaceholderDestinationUiEvent.NavigateBack) },
-                        modifier = Modifier.defaultMinSize(
-                            minWidth = FieldOpsDimens.MinTouchTarget,
-                            minHeight = FieldOpsDimens.MinTouchTarget,
-                        ),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
+            FieldOpsTopAppBar(
+                title = stringResource(titleResId),
+                onNavigateBack = { onEvent(PlaceholderDestinationUiEvent.NavigateBack) },
+                centered = true,
             )
         },
     ) { innerPadding ->
@@ -134,7 +112,6 @@ internal fun PlaceholderDestinationScaffold(
 }
 
 /** Standalone recoverable fallback screen shown for unknown Navigation 3 keys. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UnavailableDestinationScreen(
     onNavigateBack: () -> Unit,
@@ -145,28 +122,12 @@ fun UnavailableDestinationScreen(
 ) {
     Scaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(text = stringResource(R.string.destination_unavailable_title)) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.defaultMinSize(
-                            minWidth = FieldOpsDimens.MinTouchTarget,
-                            minHeight = FieldOpsDimens.MinTouchTarget,
-                        ),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.cd_navigate_back),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
+            FieldOpsTopAppBar(
+                title = stringResource(R.string.destination_unavailable_title),
+                onNavigateBack = onNavigateBack,
+                centered = true,
             )
         },
     ) { innerPadding ->
