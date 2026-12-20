@@ -1,6 +1,6 @@
 # Feature Specification: Conflict Resolution and Reliability
 
-**Feature Branch**: `007-conflict-resolution-reliability`
+**Feature Branch**: `009-conflict-resolution-reliability`
 **Created**: 2026-12-15
 **Status**: Draft
 **Input**: Let users inspect and explicitly resolve task conflicts while hardening retries, deletion, and account lifecycle edge cases.
@@ -110,14 +110,14 @@ As a user, I can distinguish synced, pending, synchronizing, failed, and conflic
 
 ## Assumptions
 
-- Feature 006 exposes durable conflict snapshots and synchronization state.
-- Feature 005's revision contract is authoritative for accepting a resolution.
+- Feature 008 exposes durable conflict snapshots and synchronization state.
+- Feature 007's revision contract is authoritative for accepting a resolution.
 - The exact merge and deletion policies remain clarification items.
 
 ## Dependencies
 
-- Depends on Features 002, 004, 005, and 006.
-- Unblocks final review in Feature 008.
+- Depends on Features 002, 006, 007, and 008.
+- Unblocks final review in Feature 010.
 
 ## Explicit Exclusions
 

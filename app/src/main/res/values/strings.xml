@@ -125,4 +125,10 @@
     <string name="settings_storage_mode_label">Storage mode</string>
     <string name="settings_storage_mode_local">Local device storage</string>
     <string name="settings_error_message">Unable to load application information.</string>
+
+    <!-- Design System & Status Accessibility -->
+    <string name="cd_status_toggle_todo">Mark task status from To do</string>
+    <string name="cd_status_toggle_in_progress">Mark task status from In progress</string>
+    <string name="cd_status_toggle_completed">Toggle completed task status</string>
+    <string name="badge_offline_ready">Offline ready</string>
 </resources>

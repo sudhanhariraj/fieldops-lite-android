@@ -1,6 +1,6 @@
 # Feature Specification: Offline Synchronization Engine
 
-**Feature Branch**: `006-offline-sync-engine`
+**Feature Branch**: `008-offline-sync-engine`
 **Created**: 2026-12-15
 **Status**: Draft
 **Input**: Reliably transfer owner-scoped local task changes to and from the remote store while keeping local task data authoritative for the UI.
@@ -106,14 +106,14 @@ As a user, I can understand whether changes are pending, syncing, failed, or con
 
 ## Assumptions
 
-- Features 002 and 005 provide the durable outbox contract, remote revision contract, and owner-scoped change retrieval contract.
+- Features 002 and 007 provide the durable outbox contract, remote revision contract, and owner-scoped change retrieval contract.
 - Background execution is best effort; synchronization is not promised to happen immediately.
 - The technical scheduler and retry details belong in the plan and must follow `AGENTS.md`.
 
 ## Dependencies
 
-- Depends on Features 002, 004, and 005.
-- Unblocks Feature 007 and is reviewed by Feature 008.
+- Depends on Features 002, 006, and 007.
+- Unblocks Feature 009 and is reviewed by Feature 010.
 
 ## Explicit Exclusions
 

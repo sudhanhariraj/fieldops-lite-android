@@ -13,16 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.harid.fieldopslite.R
+import com.harid.fieldopslite.core.designsystem.component.FieldOpsTopAppBar
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsDimens
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
 import com.harid.fieldopslite.feature.task.domain.model.TaskPriority
@@ -74,7 +73,6 @@ fun DashboardRoute(
 }
 
 /** Stateless adaptive Dashboard screen (`US1`, `FR-001`, `FR-005`). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     uiState: DashboardUiState,
@@ -83,13 +81,27 @@ fun DashboardScreen(
 ) {
     Scaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(text = stringResource(R.string.dashboard_title)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
+            FieldOpsTopAppBar(
+                title = stringResource(R.string.dashboard_title),
+                trailingBadge = {
+                    Surface(
+                        modifier = Modifier.padding(end = FieldOpsDimens.SpacingLg),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.badge_offline_ready),
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(
+                                horizontal = FieldOpsDimens.SpacingMd,
+                                vertical = FieldOpsDimens.SpacingXs,
+                            ),
+                        )
+                    }
+                },
             )
         },
         floatingActionButton = {

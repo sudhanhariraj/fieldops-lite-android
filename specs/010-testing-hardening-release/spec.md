@@ -1,6 +1,6 @@
 # Feature Specification: Testing, Hardening, and Release Preparation
 
-**Feature Branch**: `008-testing-hardening-release`
+**Feature Branch**: `010-testing-hardening-release`
 **Created**: 2026-12-15
 **Status**: Draft
 **Input**: Verify implemented FieldOps Lite behavior, correct defects against approved requirements, and prepare accurate setup and portfolio documentation.
@@ -79,7 +79,7 @@ As a reviewer, I can tell which features are implemented, how the app is structu
 
 ### Measurable Outcomes
 
-- **SC-001**: Every functional requirement in Features 001–007 maps to at least one named automated test or documented manual acceptance check.
+- **SC-001**: Every functional requirement in Features 001–009 maps to at least one named automated test or documented manual acceptance check.
 - **SC-002**: A clean checkout can follow documented setup and build instructions without undocumented secrets.
 - **SC-003**: Every reported quality-gate result is backed by an execution record from the release verification run.
 - **SC-004**: Documentation has no claim that contradicts the implemented app or recorded verification.
@@ -93,7 +93,7 @@ As a reviewer, I can tell which features are implemented, how the app is structu
 
 ## Dependencies
 
-- Depends on Features 001–007.
+- Depends on Features 001–009.
 - This feature is last in the implementation sequence.
 
 ## Explicit Exclusions

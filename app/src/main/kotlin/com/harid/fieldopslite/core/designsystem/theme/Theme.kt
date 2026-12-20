@@ -3,32 +3,25 @@ package com.harid.fieldopslite.core.designsystem.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme = darkColorScheme(
-    primary = primaryDark,
-    onPrimary = onPrimaryDark,
-    primaryContainer = primaryContainerDark,
-    onPrimaryContainer = onPrimaryContainerDark,
-    secondary = secondaryDark,
-    tertiary = tertiaryDark,
-)
+val LocalFieldOpsColors = staticCompositionLocalOf { LightFieldOpsExtendedColors }
 
-private val LightColorScheme = lightColorScheme(
-    primary = primaryLight,
-    onPrimary = onPrimaryLight,
-    primaryContainer = primaryContainerLight,
-    onPrimaryContainer = onPrimaryContainerLight,
-    secondary = secondaryLight,
-    tertiary = tertiaryLight,
-)
+/** Accessor for FieldOps Lite semantic colors not covered by Material 3 core roles. */
+object FieldOpsTheme {
+    val colors: FieldOpsExtendedColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalFieldOpsColors.current
+}
 
-/** Root Material 3 theme for FieldOps Lite. */
+/** Root Material 3 theme for FieldOps Lite providing Cobalt-Blue tonal colors, shapes, and typography. */
 @Composable
 fun FieldOpsLiteTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -40,13 +33,17 @@ fun FieldOpsLiteTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+        darkTheme -> DarkFieldOpsColorScheme
+        else -> LightFieldOpsColorScheme
     }
+    val extendedColors = if (darkTheme) DarkFieldOpsExtendedColors else LightFieldOpsExtendedColors
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content,
-    )
+    CompositionLocalProvider(LocalFieldOpsColors provides extendedColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            shapes = FieldOpsShapes,
+            typography = FieldOpsTypography,
+            content = content,
+        )
+    }
 }

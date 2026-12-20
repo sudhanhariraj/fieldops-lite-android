@@ -1,5 +1,6 @@
 package com.harid.fieldopslite.navigation
 
+import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
@@ -11,19 +12,24 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.NavKey
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsDimens
+import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
 
 /** Top-level destination metadata rendered in [NavigationBar] and [NavigationRail]. */
 enum class TopLevelDestination(
@@ -49,8 +55,8 @@ enum class TopLevelDestination(
 }
 
 /**
- * Adaptive navigation container showing [NavigationBar] on compact widths (`< 600.dp`) and
- * [NavigationRail] on expanded widths (`>= 600.dp`) when a top-level route is active.
+ * Adaptive navigation container showing a tonal [NavigationBar] on compact widths (`< 600.dp`) and
+ * a tonal [NavigationRail] on expanded widths (`>= 600.dp`) when a top-level route is active.
  */
 @Composable
 fun TopLevelNavigationShell(
@@ -66,12 +72,24 @@ fun TopLevelNavigationShell(
         if (isExpanded) {
             Row(modifier = Modifier.fillMaxSize()) {
                 if (showTopLevelNavigation) {
-                    NavigationRail(modifier = Modifier.fillMaxHeight()) {
+                    NavigationRail(
+                        modifier = Modifier.fillMaxHeight(),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) {
+                        val railItemColors = NavigationRailItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         TopLevelDestination.entries.forEach { destination ->
                             val selected = destination.routeKey == selectedRoute
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { onSelectDestination(destination.routeKey) },
+                                colors = railItemColors,
                                 icon = {
                                     Icon(
                                         painter = painterResource(destination.iconResId),
@@ -94,15 +112,27 @@ fun TopLevelNavigationShell(
         } else {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
+                containerColor = MaterialTheme.colorScheme.surface,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
                     if (showTopLevelNavigation) {
-                        NavigationBar {
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ) {
+                            val barItemColors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             TopLevelDestination.entries.forEach { destination ->
                                 val selected = destination.routeKey == selectedRoute
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { onSelectDestination(destination.routeKey) },
+                                    colors = barItemColors,
                                     icon = {
                                         Icon(
                                             painter = painterResource(destination.iconResId),
@@ -124,6 +154,33 @@ fun TopLevelNavigationShell(
                 ) {
                     content()
                 }
+            }
+        }
+    }
+}
+
+@Preview(name = "Nav Shell Compact Light", showBackground = true, widthDp = 390, heightDp = 760)
+@Preview(
+    name = "Nav Shell Compact Dark",
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 760,
+)
+@Preview(name = "Nav Shell Expanded Light", showBackground = true, widthDp = 840, heightDp = 520)
+@Composable
+private fun TopLevelNavigationShellPreview() {
+    FieldOpsLiteTheme {
+        TopLevelNavigationShell(
+            selectedRoute = DashboardKey,
+            showTopLevelNavigation = true,
+            onSelectDestination = {},
+        ) {
+            Box(modifier = Modifier.fillMaxSize().padding(FieldOpsDimens.SpacingLg)) {
+                Text(
+                    text = "Dashboard Canvas",
+                    style = MaterialTheme.typography.headlineSmall,
+                )
             }
         }
     }
