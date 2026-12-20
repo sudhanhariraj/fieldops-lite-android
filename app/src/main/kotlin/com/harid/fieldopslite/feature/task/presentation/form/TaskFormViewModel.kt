@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.common.AppOutcome
+import com.harid.fieldopslite.core.common.TimeProvider
 import com.harid.fieldopslite.feature.task.domain.model.TaskDraft
 import com.harid.fieldopslite.feature.task.domain.model.TaskError
 import com.harid.fieldopslite.feature.task.domain.model.TaskPriority
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Entry-scoped ViewModel for creating or editing a task (`US2`, `FR-003`, `FR-006`, `FR-010`).
@@ -41,6 +43,7 @@ constructor(
     private val getTaskById: GetTaskByIdUseCase,
     private val createTask: CreateTaskUseCase,
     private val updateTask: UpdateTaskUseCase,
+    timeProvider: TimeProvider,
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -57,11 +60,13 @@ constructor(
 
     private val mode: TaskFormMode = navKey.taskId?.let { TaskFormMode.EDIT(it) } ?: TaskFormMode.CREATE
     private var initialSnapshot = FormSnapshot()
+    private val referenceDate: LocalDate = timeProvider.now().atZone(ZoneId.systemDefault()).toLocalDate()
 
     private val _uiState = MutableStateFlow(
         TaskFormUiState(
             mode = mode,
             isLoading = mode is TaskFormMode.EDIT,
+            referenceDate = referenceDate,
         ),
     )
     val uiState: StateFlow<TaskFormUiState> = _uiState.asStateFlow()

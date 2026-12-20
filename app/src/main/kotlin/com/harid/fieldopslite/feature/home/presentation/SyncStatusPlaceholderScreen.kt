@@ -39,6 +39,7 @@ fun SyncStatusPlaceholderScreen(
     PlaceholderDestinationScaffold(
         titleResId = R.string.destination_sync_status_title,
         descriptionResId = R.string.destination_sync_status_description,
+        iconResId = R.drawable.ic_sync,
         uiState = uiState,
         onEvent = onEvent,
         modifier = modifier,

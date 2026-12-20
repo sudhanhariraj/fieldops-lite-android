@@ -29,6 +29,7 @@ data class TaskFormUiState(
     val isSaving: Boolean = false,
     val hasUnsavedChanges: Boolean = false,
     val showDiscardDialog: Boolean = false,
+    val referenceDate: LocalDate = LocalDate.now(),
 )
 
 sealed interface TaskFormUiEvent {

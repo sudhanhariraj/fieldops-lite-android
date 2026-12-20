@@ -51,6 +51,7 @@ class TaskDetailViewModelTest {
         observeTaskById = ObserveTaskByIdUseCase(repository, validator),
         updateTaskStatus = UpdateTaskStatusUseCase(repository, validator, timeProvider),
         deleteTask = DeleteTaskUseCase(repository, validator, timeProvider),
+        timeProvider = timeProvider,
     )
 
     private fun sampleTask(
@@ -168,6 +169,27 @@ class TaskDetailViewModelTest {
 
             viewModel.onEvent(TaskDetailUiEvent.NavigateBackClicked)
             assertEquals(TaskDetailEffect.NavigateBack, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `FR-004 US4 marks isOverdue true only when incomplete and dueDate is before today`() = runTest {
+        val pastDueTodo = sampleTask().copy(
+            dueDate = LocalDate.of(2026, 12, 17),
+            status = TaskStatus.TODO,
+        )
+        repository.seed(pastDueTodo)
+        val viewModel = createViewModel("task-1")
+
+        viewModel.uiState.test {
+            assertEquals(TaskDetailUiState.Loading, awaitItem())
+            val todoState = awaitItem() as TaskDetailUiState.Content
+            assertTrue(todoState.task.isOverdue)
+
+            repository.seed(pastDueTodo.copy(status = TaskStatus.COMPLETED))
+            val completedState = awaitItem() as TaskDetailUiState.Content
+            assertFalse(completedState.task.isOverdue)
             cancelAndIgnoreRemainingEvents()
         }
     }

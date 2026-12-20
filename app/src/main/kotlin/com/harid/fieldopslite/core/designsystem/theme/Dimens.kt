@@ -18,6 +18,9 @@ object FieldOpsDimens {
     val StatusBorderWidth = 2.dp
     val EmptyStateBadgeSize = 64.dp
     val EmptyStateIconSize = 32.dp
+    val KpiIconBadgeSize = 32.dp
+    val SettingsIconBadgeSize = 40.dp
+    val BottomActionElevation = 2.dp
 
     val SpacingXxs = 2.dp
     val SpacingXs = 4.dp

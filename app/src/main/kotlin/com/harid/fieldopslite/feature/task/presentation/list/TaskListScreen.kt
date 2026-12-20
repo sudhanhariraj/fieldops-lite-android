@@ -2,13 +2,11 @@ package com.harid.fieldopslite.feature.task.presentation.list
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,25 +14,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,8 +46,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -65,6 +70,7 @@ import com.harid.fieldopslite.feature.task.presentation.components.LoadingStateC
 import com.harid.fieldopslite.feature.task.presentation.components.TaskSummaryCard
 import com.harid.fieldopslite.feature.task.presentation.mapper.TaskListItemUiModel
 import com.harid.fieldopslite.feature.task.presentation.mapper.labelResId
+import com.harid.fieldopslite.feature.task.presentation.mapper.nextQuickStatus
 
 /** Stateful Navigation 3 route for [TaskListScreen]. */
 @Composable
@@ -96,7 +102,7 @@ fun TaskListRoute(
     )
 }
 
-/** Stateless adaptive Task List screen supporting search, filters, sorting, and empty/no-results/error states. */
+/** Stateless adaptive Task List screen supporting pill search, unclipped filters, explicit sorting, and quick status. */
 @Composable
 fun TaskListScreen(
     uiState: TaskListUiState,
@@ -104,6 +110,8 @@ fun TaskListScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    val gridState = rememberLazyGridState()
+
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -115,6 +123,9 @@ fun TaskListScreen(
             val createLabel = stringResource(R.string.dashboard_quick_create)
             ExtendedFloatingActionButton(
                 onClick = { onEvent(TaskListUiEvent.CreateTaskClicked) },
+                shape = MaterialTheme.shapes.large,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.semantics { contentDescription = createLabel },
                 icon = {
                     Icon(
@@ -141,6 +152,7 @@ fun TaskListScreen(
             ) {
                 TaskListControls(
                     criteria = uiState.criteria,
+                    taskCount = if (uiState.isLoading || uiState.errorMessageResId != null) null else uiState.tasks.size,
                     onEvent = onEvent,
                 )
 
@@ -149,6 +161,7 @@ fun TaskListScreen(
                     uiState.errorMessageResId != null -> CenteredStatusMessage(
                         title = stringResource(R.string.task_list_title),
                         message = stringResource(uiState.errorMessageResId),
+                        iconResId = R.drawable.ic_warning,
                         actionLabel = stringResource(R.string.action_try_again),
                         onAction = { onEvent(TaskListUiEvent.Retry) },
                         modifier = Modifier.weight(1f),
@@ -156,6 +169,7 @@ fun TaskListScreen(
                     uiState.tasks.isEmpty() && uiState.hasAnyFilterOrSearch -> CenteredStatusMessage(
                         title = stringResource(R.string.task_list_no_results_title),
                         message = stringResource(R.string.task_list_no_results_message),
+                        iconResId = R.drawable.ic_search,
                         actionLabel = stringResource(R.string.task_list_clear_criteria),
                         onAction = { onEvent(TaskListUiEvent.ClearCriteria) },
                         modifier = Modifier.weight(1f),
@@ -163,11 +177,13 @@ fun TaskListScreen(
                     uiState.tasks.isEmpty() -> CenteredStatusMessage(
                         title = stringResource(R.string.task_list_empty_title),
                         message = stringResource(R.string.task_list_empty_message),
+                        iconResId = R.drawable.ic_tasks,
                         actionLabel = stringResource(R.string.dashboard_quick_create),
                         onAction = { onEvent(TaskListUiEvent.CreateTaskClicked) },
                         modifier = Modifier.weight(1f),
                     )
                     else -> LazyVerticalGrid(
+                        state = gridState,
                         columns = GridCells.Adaptive(minSize = FieldOpsDimens.TaskGridMinCellWidth),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -175,7 +191,7 @@ fun TaskListScreen(
                         contentPadding = PaddingValues(
                             start = FieldOpsDimens.SpacingLg,
                             end = FieldOpsDimens.SpacingLg,
-                            top = FieldOpsDimens.SpacingSm,
+                            top = FieldOpsDimens.SpacingXs,
                             bottom = FieldOpsDimens.FabBottomPadding,
                         ),
                         horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
@@ -189,6 +205,14 @@ fun TaskListScreen(
                             TaskSummaryCard(
                                 task = task,
                                 onClick = { onEvent(TaskListUiEvent.OpenTaskClicked(task.id)) },
+                                onStatusToggle = {
+                                    onEvent(
+                                        TaskListUiEvent.ChangeTaskStatus(
+                                            taskId = task.id,
+                                            newStatus = task.status.nextQuickStatus(),
+                                        ),
+                                    )
+                                },
                             )
                         }
                     }
@@ -201,20 +225,30 @@ fun TaskListScreen(
 @Composable
 private fun TaskListControls(
     criteria: TaskQuery,
+    taskCount: Int?,
     onEvent: (TaskListUiEvent) -> Unit,
 ) {
     var sortMenuExpanded by remember { mutableStateOf(false) }
+    val filterListState = rememberLazyListState()
+    val filterItems = remember {
+        TaskStatus.entries.map { FilterOption.Status(it) } +
+            TaskPriority.entries.map { FilterOption.Priority(it) }
+    }
+    val chipColors = FilterChipDefaults.filterChipColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                horizontal = FieldOpsDimens.SpacingLg,
-                vertical = FieldOpsDimens.SpacingSm,
-            ),
+            .padding(top = FieldOpsDimens.SpacingXs, bottom = FieldOpsDimens.SpacingSm),
         verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
     ) {
-        OutlinedTextField(
+        TextField(
             value = criteria.searchQuery,
             onValueChange = { onEvent(TaskListUiEvent.SearchQueryChanged(it)) },
             placeholder = { Text(text = stringResource(R.string.task_list_search_placeholder)) },
@@ -241,55 +275,109 @@ private fun TaskListControls(
                 }
             },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Row(
+            shape = CircleShape,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .padding(horizontal = FieldOpsDimens.SpacingLg),
+        )
+
+        LazyRow(
+            state = filterListState,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = FieldOpsDimens.SpacingLg),
             horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TaskStatus.entries.forEach { status ->
-                FilterChip(
-                    selected = status in criteria.statuses,
-                    onClick = { onEvent(TaskListUiEvent.ToggleStatusFilter(status)) },
-                    label = { Text(text = stringResource(status.labelResId())) },
-                    modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
-                )
-            }
-            TaskPriority.entries.forEach { priority ->
-                FilterChip(
-                    selected = priority in criteria.priorities,
-                    onClick = { onEvent(TaskListUiEvent.TogglePriorityFilter(priority)) },
-                    label = { Text(text = stringResource(priority.labelResId())) },
-                    modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
-                )
+            items(
+                items = filterItems,
+                key = { it.key },
+                contentType = { "filter_chip" },
+            ) { item ->
+                when (item) {
+                    is FilterOption.Status -> FilterChip(
+                        selected = item.status in criteria.statuses,
+                        onClick = { onEvent(TaskListUiEvent.ToggleStatusFilter(item.status)) },
+                        label = { Text(text = stringResource(item.status.labelResId())) },
+                        colors = chipColors,
+                        border = null,
+                        modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+                    )
+                    is FilterOption.Priority -> FilterChip(
+                        selected = item.priority in criteria.priorities,
+                        onClick = { onEvent(TaskListUiEvent.TogglePriorityFilter(item.priority)) },
+                        label = { Text(text = stringResource(item.priority.labelResId())) },
+                        colors = chipColors,
+                        border = null,
+                        modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+                    )
+                }
             }
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = FieldOpsDimens.SpacingLg),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (taskCount != null) {
+                Text(
+                    text = pluralStringResource(
+                        id = R.plurals.task_list_count,
+                        count = taskCount,
+                        taskCount,
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Box(modifier = Modifier)
+            }
+
             Box {
-                OutlinedButton(
+                Surface(
                     onClick = { sortMenuExpanded = true },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_sort),
-                        contentDescription = null,
-                        modifier = Modifier.size(FieldOpsDimens.IconSm),
-                    )
-                    Spacer(modifier = Modifier.width(FieldOpsDimens.SpacingSm))
-                    Text(
-                        text = stringResource(
-                            sortOptionLabelResId(criteria.sortBy, criteria.effectiveDirection),
+                    Row(
+                        modifier = Modifier.padding(
+                            horizontal = FieldOpsDimens.SpacingMd,
+                            vertical = FieldOpsDimens.SpacingSm,
                         ),
-                    )
+                        horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingXs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_sort),
+                            contentDescription = null,
+                            modifier = Modifier.size(FieldOpsDimens.IconSm),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "${stringResource(R.string.task_list_order_label)}:",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = stringResource(
+                                sortOptionLabelResId(criteria.sortBy, criteria.effectiveDirection),
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
 
                 DropdownMenu(
@@ -297,8 +385,31 @@ private fun TaskListControls(
                     onDismissRequest = { sortMenuExpanded = false },
                 ) {
                     SORT_OPTIONS.forEach { (option, direction, labelResId) ->
+                        val isSelected =
+                            option == criteria.sortBy && direction == criteria.effectiveDirection
                         DropdownMenuItem(
-                            text = { Text(text = stringResource(labelResId)) },
+                            text = {
+                                Text(
+                                    text = stringResource(labelResId),
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                )
+                            },
+                            trailingIcon = if (isSelected) {
+                                {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_check),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(FieldOpsDimens.IconSm),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                             onClick = {
                                 sortMenuExpanded = false
                                 onEvent(TaskListUiEvent.SelectSort(option, direction))
@@ -308,6 +419,18 @@ private fun TaskListControls(
                 }
             }
         }
+    }
+}
+
+private sealed interface FilterOption {
+    val key: String
+
+    data class Status(val status: TaskStatus) : FilterOption {
+        override val key: String = "status_${status.name}"
+    }
+
+    data class Priority(val priority: TaskPriority) : FilterOption {
+        override val key: String = "priority_${priority.name}"
     }
 }
 

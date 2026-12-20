@@ -81,4 +81,11 @@ class TaskUiMappersTest {
         assertTrue(formattedInstant.contains("2026"))
         assertTrue(formattedInstant.contains("10:15"))
     }
+
+    @Test
+    fun `FR-001 FR-003 nextQuickStatus cycles TODO to IN_PROGRESS to COMPLETED to TODO`() {
+        assertEquals(TaskStatus.IN_PROGRESS, TaskStatus.TODO.nextQuickStatus())
+        assertEquals(TaskStatus.COMPLETED, TaskStatus.IN_PROGRESS.nextQuickStatus())
+        assertEquals(TaskStatus.TODO, TaskStatus.COMPLETED.nextQuickStatus())
+    }
 }

@@ -77,6 +77,13 @@ fun TaskStatus.labelResId(): Int = when (this) {
     TaskStatus.COMPLETED -> R.string.status_completed
 }
 
+/** Advances task status along the 1-tap quick-status cycle (`To do` -> `In progress` -> `Completed` -> `To do`). */
+fun TaskStatus.nextQuickStatus(): TaskStatus = when (this) {
+    TaskStatus.TODO -> TaskStatus.IN_PROGRESS
+    TaskStatus.IN_PROGRESS -> TaskStatus.COMPLETED
+    TaskStatus.COMPLETED -> TaskStatus.TODO
+}
+
 @StringRes
 fun TaskPriority.labelResId(): Int = when (this) {
     TaskPriority.LOW -> R.string.priority_low

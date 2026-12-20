@@ -48,6 +48,10 @@ constructor(
                         )
                     }.toList()
 
+                val overdueTotal = allTasks.count { task ->
+                    task.status != TaskStatus.COMPLETED && task.dueDate?.isBefore(today) == true
+                }
+
                 AppOutcome.Success(
                     DashboardSummary(
                         totalCount = allTasks.size,
@@ -55,6 +59,7 @@ constructor(
                         inProgressCount = allTasks.count { it.status == TaskStatus.IN_PROGRESS },
                         completedCount = allTasks.count { it.status == TaskStatus.COMPLETED },
                         upcomingTasks = upcoming,
+                        overdueCount = overdueTotal,
                     ),
                 )
             }

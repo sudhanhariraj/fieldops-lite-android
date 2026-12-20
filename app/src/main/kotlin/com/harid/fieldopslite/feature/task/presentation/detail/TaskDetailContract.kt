@@ -18,9 +18,10 @@ data class TaskDetailUiModel(
     val dueDateText: String?,
     val createdAtText: String,
     val updatedAtText: String,
+    val isOverdue: Boolean = false,
 )
 
-fun Task.toDetailUiModel(): TaskDetailUiModel = TaskDetailUiModel(
+fun Task.toDetailUiModel(isOverdue: Boolean = false): TaskDetailUiModel = TaskDetailUiModel(
     id = id,
     title = title,
     description = description,
@@ -29,6 +30,7 @@ fun Task.toDetailUiModel(): TaskDetailUiModel = TaskDetailUiModel(
     dueDateText = dueDate?.let(::formatCalendarDate),
     createdAtText = formatTimestamp(createdAt),
     updatedAtText = formatTimestamp(updatedAt),
+    isOverdue = isOverdue,
 )
 
 sealed interface TaskDetailUiState {

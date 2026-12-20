@@ -7,6 +7,7 @@ data class DashboardSummary(
     val inProgressCount: Int,
     val completedCount: Int,
     val upcomingTasks: List<UpcomingTaskItem>,
+    val overdueCount: Int = 0,
 )
 
 /** Incomplete task with a non-null calendar due date and overdue indicator. */

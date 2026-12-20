@@ -3,8 +3,10 @@ package com.harid.fieldopslite.feature.settings.presentation
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -40,6 +42,8 @@ class SettingsScreenTest {
         }
 
         composeTestRule.onNodeWithText(activity.getString(R.string.settings_appearance_system)).assertIsDisplayed()
+        composeTestRule.onAllNodesWithText(activity.getString(R.string.settings_unavailable_badge))
+            .assertCountEquals(2)
         composeTestRule.onNodeWithText(activity.getString(R.string.settings_account_unavailable))
             .performScrollTo()
             .assertIsDisplayed()
@@ -49,6 +53,9 @@ class SettingsScreenTest {
             .assertIsDisplayed()
             .performClick()
         composeTestRule.onNodeWithText("1.0").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.settings_storage_mode_local))
+            .performScrollTo()
+            .assertIsDisplayed()
 
         assertEquals(
             listOf(
