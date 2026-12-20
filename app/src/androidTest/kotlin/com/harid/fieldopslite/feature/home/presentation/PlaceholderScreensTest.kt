@@ -22,28 +22,7 @@ class PlaceholderScreensTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun accountPlaceholder_FR009_US4_displaysContentAndBackAction() {
-        val activity = composeTestRule.activity
-        val events = mutableListOf<PlaceholderDestinationUiEvent>()
-
-        composeTestRule.setContent {
-            FieldOpsLiteTheme {
-                AccountPlaceholderScreen(
-                    uiState = PlaceholderDestinationUiState.Content(FoundationDestination.ACCOUNT),
-                    onEvent = events::add,
-                )
-            }
-        }
-
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_account_title)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_account_description)).assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription(activity.getString(R.string.cd_navigate_back)).performClick()
-
-        assertEquals(listOf(PlaceholderDestinationUiEvent.NavigateBack), events)
-    }
-
-    @Test
-    fun syncStatusPlaceholder_FR009_US4_displaysDedicatedContent() {
+    fun syncStatusPlaceholder_FR009_US4_displaysDedicatedContentAndBackAction() {
         val activity = composeTestRule.activity
         val events = mutableListOf<PlaceholderDestinationUiEvent>()
 
@@ -60,8 +39,16 @@ class PlaceholderScreensTest {
         composeTestRule.onNodeWithText(activity.getString(R.string.placeholder_status_badge)).assertIsDisplayed()
         composeTestRule.onNodeWithText(activity.getString(R.string.destination_sync_status_description))
             .assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(activity.getString(R.string.cd_navigate_back)).performClick()
         composeTestRule.onNodeWithText(activity.getString(R.string.action_return_home)).performClick()
-        assertEquals(listOf(PlaceholderDestinationUiEvent.ReturnToHome), events)
+
+        assertEquals(
+            listOf(
+                PlaceholderDestinationUiEvent.NavigateBack,
+                PlaceholderDestinationUiEvent.ReturnToHome,
+            ),
+            events,
+        )
     }
 
     @Test
@@ -71,7 +58,7 @@ class PlaceholderScreensTest {
 
         composeTestRule.setContent {
             FieldOpsLiteTheme {
-                AccountPlaceholderScreen(
+                SyncStatusPlaceholderScreen(
                     uiState = PlaceholderDestinationUiState.Unavailable(R.string.destination_unavailable_message),
                     onEvent = events::add,
                 )

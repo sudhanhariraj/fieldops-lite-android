@@ -61,7 +61,8 @@ class AppNavigatorTest {
         val navigator = createNavigator()
 
         navigator.navigateTo(SettingsKey)
-        navigator.navigateTo(AccountPlaceholderKey)
+        val accountRoute: NavKey = AccountKey
+        navigator.navigateTo(accountRoute)
 
         assertTrue(navigator.navigateBack())
         assertEquals(listOf<NavKey>(SettingsKey), navigator.currentBackStack)

@@ -5,12 +5,14 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -21,11 +23,14 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsDimens
@@ -74,12 +79,12 @@ fun TopLevelNavigationShell(
                 if (showTopLevelNavigation) {
                     NavigationRail(
                         modifier = Modifier.fillMaxHeight(),
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ) {
                         val railItemColors = NavigationRailItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
                             indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -96,10 +101,16 @@ fun TopLevelNavigationShell(
                                         contentDescription = stringResource(destination.labelResId),
                                     )
                                 },
-                                label = { Text(text = stringResource(destination.labelResId)) },
+                                label = {
+                                    Text(
+                                        text = stringResource(destination.labelResId),
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    )
+                                },
                             )
                         }
                     }
+                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
                 Box(
                     modifier = Modifier
@@ -116,31 +127,40 @@ fun TopLevelNavigationShell(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
                     if (showTopLevelNavigation) {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ) {
-                            val barItemColors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            TopLevelDestination.entries.forEach { destination ->
-                                val selected = destination.routeKey == selectedRoute
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { onSelectDestination(destination.routeKey) },
-                                    colors = barItemColors,
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(destination.iconResId),
-                                            contentDescription = stringResource(destination.labelResId),
-                                        )
-                                    },
-                                    label = { Text(text = stringResource(destination.labelResId)) },
+                        Column {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                tonalElevation = 0.dp,
+                            ) {
+                                val barItemColors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                TopLevelDestination.entries.forEach { destination ->
+                                    val selected = destination.routeKey == selectedRoute
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { onSelectDestination(destination.routeKey) },
+                                        colors = barItemColors,
+                                        icon = {
+                                            Icon(
+                                                painter = painterResource(destination.iconResId),
+                                                contentDescription = stringResource(destination.labelResId),
+                                            )
+                                        },
+                                        label = {
+                                            Text(
+                                                text = stringResource(destination.labelResId),
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                            )
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

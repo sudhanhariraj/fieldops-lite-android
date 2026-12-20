@@ -383,6 +383,8 @@ private fun TaskListControls(
                 DropdownMenu(
                     expanded = sortMenuExpanded,
                     onDismissRequest = { sortMenuExpanded = false },
+                    shape = MaterialTheme.shapes.medium,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 ) {
                     SORT_OPTIONS.forEach { (option, direction, labelResId) ->
                         val isSelected =

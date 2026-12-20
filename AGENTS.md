@@ -110,6 +110,7 @@ app/src/main/kotlin/com/harid/fieldopslite/
 - Accessibility: `contentDescription` for non-decorative images and icons, minimum 48dp touch targets, readable at large font scale.
 - Support edge-to-edge and adaptive window sizes. Do not assume phone portrait only.
 - Use stable keys in lazy lists. Avoid heavy work during composition.
+- **Design-system & cross-component UI parity**: All screens—including placeholders, fallback views, and secondary flows—must stay visually aligned across every surface and chrome element: consistent `FieldOpsTopAppBar` alignment, elevated tonal `NavigationBar` / `NavigationRail` (`surfaceContainerLowest` with hairline `outlineVariant` divider and `primary`/`primaryContainer` active styling), pill (`MaterialTheme.shapes.extraLarge`) primary and outlined CTAs, tonal `surfaceContainerLowest` overlays (`AlertDialog`, `DatePickerDialog`, `DropdownMenu`), and sticky bottom docks, verified via `android preview render` across Light, Dark, Large Font, and Expanded states.
 
 ## 7. Navigation 3 rules
 

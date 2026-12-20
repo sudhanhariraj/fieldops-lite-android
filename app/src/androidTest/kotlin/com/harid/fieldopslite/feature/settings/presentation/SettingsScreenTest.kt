@@ -23,7 +23,7 @@ class SettingsScreenTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun contentState_FR009_US4_showsSystemAppearancePlaceholdersAndAppInfo() {
+    fun contentState_FR004_FR009_US4_showsSystemAppearanceLiveAccountStatusSyncPlaceholderAndAppInfo() {
         val activity = composeTestRule.activity
         val events = mutableListOf<SettingsUiEvent>()
 
@@ -33,7 +33,7 @@ class SettingsScreenTest {
                     uiState = SettingsUiState.Content(
                         appInfo = AppInfo(appName = "FieldOps Lite", versionName = "1.0", versionCode = 1L),
                         appearanceSummaryResId = R.string.settings_appearance_system,
-                        accountPlaceholderAvailable = false,
+                        accountStatus = AccountStatusUi.SignedIn("worker@fieldops.com"),
                         syncPlaceholderAvailable = false,
                     ),
                     onEvent = events::add,
@@ -43,8 +43,11 @@ class SettingsScreenTest {
 
         composeTestRule.onNodeWithText(activity.getString(R.string.settings_appearance_system)).assertIsDisplayed()
         composeTestRule.onAllNodesWithText(activity.getString(R.string.settings_unavailable_badge))
-            .assertCountEquals(2)
-        composeTestRule.onNodeWithText(activity.getString(R.string.settings_account_unavailable))
+            .assertCountEquals(1)
+        composeTestRule.onNodeWithText(activity.getString(R.string.settings_account_signed_in_badge))
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("worker@fieldops.com")
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
@@ -59,7 +62,7 @@ class SettingsScreenTest {
 
         assertEquals(
             listOf(
-                SettingsUiEvent.OpenAccountPlaceholder,
+                SettingsUiEvent.OpenAccount,
                 SettingsUiEvent.OpenSyncStatusPlaceholder,
             ),
             events,

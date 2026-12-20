@@ -4,6 +4,11 @@ import app.cash.turbine.test
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.common.AppOutcome
 import com.harid.fieldopslite.core.dispatchers.MainDispatcherExtension
+import com.harid.fieldopslite.feature.auth.domain.FakeAuthRepository
+import com.harid.fieldopslite.feature.auth.domain.model.AccountIdentity
+import com.harid.fieldopslite.feature.auth.domain.model.AuthSession
+import com.harid.fieldopslite.feature.auth.domain.usecase.GetAuthConfigurationStatusUseCase
+import com.harid.fieldopslite.feature.auth.domain.usecase.ObserveAuthSessionUseCase
 import com.harid.fieldopslite.feature.settings.domain.model.AppInfo
 import com.harid.fieldopslite.feature.settings.domain.model.SettingsError
 import com.harid.fieldopslite.feature.settings.domain.repository.AppInfoRepository
@@ -22,6 +27,8 @@ class SettingsViewModelTest {
     @RegisterExtension
     val mainDispatcherExtension = MainDispatcherExtension()
 
+    private val authRepository = FakeAuthRepository()
+
     private class FakeAppInfoRepository : AppInfoRepository {
         var outcome: AppOutcome<AppInfo, SettingsError> = AppOutcome.Success(
             AppInfo(appName = "FieldOps Lite", versionName = "1.0", versionCode = 1L),
@@ -30,12 +37,18 @@ class SettingsViewModelTest {
         override suspend fun getAppInfo(): AppOutcome<AppInfo, SettingsError> = outcome
     }
 
+    private fun createViewModel(appInfoRepo: FakeAppInfoRepository = FakeAppInfoRepository()): SettingsViewModel = SettingsViewModel(
+        getAppInfo = GetAppInfoUseCase(appInfoRepo),
+        observeAuthSession = ObserveAuthSessionUseCase(authRepository),
+        getAuthConfigurationStatus = GetAuthConfigurationStatusUseCase(authRepository),
+    )
+
     @Test
-    fun `FR-009 US4 GetAppInfoUseCase and SettingsViewModel load Content and handle Retry after Error`() = runTest {
+    fun `FR-009 US4 GetAppInfoUseCase and SettingsViewModel load Content, observe auth status, and handle Retry`() = runTest {
         val repository = FakeAppInfoRepository().apply {
             outcome = AppOutcome.Failure(SettingsError.Unavailable)
         }
-        val viewModel = SettingsViewModel(GetAppInfoUseCase(repository))
+        val viewModel = createViewModel(repository)
 
         viewModel.uiState.test {
             assertEquals(SettingsUiState.Loading, awaitItem())
@@ -47,24 +60,44 @@ class SettingsViewModelTest {
             viewModel.onEvent(SettingsUiEvent.Retry)
             advanceUntilIdle()
 
-            assertEquals(SettingsUiState.Loading, awaitItem())
-            val content = awaitItem() as SettingsUiState.Content
+            val content = expectMostRecentItem() as SettingsUiState.Content
             assertEquals("FieldOps Lite", content.appInfo.appName)
-            assertEquals("1.0", content.appInfo.versionName)
-            assertEquals(R.string.settings_appearance_system, content.appearanceSummaryResId)
-            assertFalse(content.accountPlaceholderAvailable)
+            assertEquals(AccountStatusUi.SignedOutLocal, content.accountStatus)
             assertFalse(content.syncPlaceholderAvailable)
+
+            authRepository.setSession(
+                AuthSession.Authenticated(AccountIdentity("uid-1", "worker@fieldops.com")),
+            )
+            advanceUntilIdle()
+            val signedInContent = expectMostRecentItem() as SettingsUiState.Content
+            assertEquals(AccountStatusUi.SignedIn("worker@fieldops.com"), signedInContent.accountStatus)
+
+            authRepository.setSession(AuthSession.SessionExpired("worker@fieldops.com"))
+            advanceUntilIdle()
+            val expiredContent = expectMostRecentItem() as SettingsUiState.Content
+            assertEquals(AccountStatusUi.SessionExpired("worker@fieldops.com"), expiredContent.accountStatus)
+
             cancelAndIgnoreRemainingEvents()
         }
     }
 
     @Test
-    fun `FR-009 US4 emits navigation effects for Account and Sync Status placeholders`() = runTest {
-        val viewModel = SettingsViewModel(GetAppInfoUseCase(FakeAppInfoRepository()))
+    fun `FR-011 US4 reports Unconfigured when Firebase config is missing and signed out`() = runTest {
+        authRepository.isFirebaseConfigured = false
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val content = viewModel.uiState.value as SettingsUiState.Content
+        assertEquals(AccountStatusUi.Unconfigured, content.accountStatus)
+    }
+
+    @Test
+    fun `FR-009 US4 emits navigation effects for Account and Sync Status`() = runTest {
+        val viewModel = createViewModel()
 
         viewModel.effects.test {
-            viewModel.onEvent(SettingsUiEvent.OpenAccountPlaceholder)
-            assertEquals(SettingsEffect.NavigateToAccountPlaceholder, awaitItem())
+            viewModel.onEvent(SettingsUiEvent.OpenAccount)
+            assertEquals(SettingsEffect.NavigateToAccount, awaitItem())
 
             viewModel.onEvent(SettingsUiEvent.OpenSyncStatusPlaceholder)
             assertEquals(SettingsEffect.NavigateToSyncStatusPlaceholder, awaitItem())

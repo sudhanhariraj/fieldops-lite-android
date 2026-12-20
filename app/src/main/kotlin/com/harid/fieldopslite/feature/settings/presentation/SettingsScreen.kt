@@ -45,17 +45,17 @@ import com.harid.fieldopslite.feature.task.presentation.components.LoadingStateC
 /** Stateful Navigation 3 route for [SettingsScreen]. */
 @Composable
 fun SettingsRoute(
-    onNavigateToAccountPlaceholder: () -> Unit,
+    onNavigateToAccount: () -> Unit,
     onNavigateToSyncStatusPlaceholder: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(viewModel, onNavigateToAccountPlaceholder, onNavigateToSyncStatusPlaceholder) {
+    LaunchedEffect(viewModel, onNavigateToAccount, onNavigateToSyncStatusPlaceholder) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                SettingsEffect.NavigateToAccountPlaceholder -> onNavigateToAccountPlaceholder()
+                SettingsEffect.NavigateToAccount -> onNavigateToAccount()
                 SettingsEffect.NavigateToSyncStatusPlaceholder -> onNavigateToSyncStatusPlaceholder()
             }
         }
@@ -142,11 +142,9 @@ private fun SettingsContent(
             }
 
             SettingsSectionTitle(title = stringResource(R.string.settings_account_heading))
-            SettingsPlaceholderCard(
-                title = stringResource(R.string.destination_account_title),
-                summary = stringResource(R.string.settings_account_unavailable),
-                iconResId = R.drawable.ic_person,
-                onClick = { onEvent(SettingsUiEvent.OpenAccountPlaceholder) },
+            SettingsAccountCard(
+                status = state.accountStatus,
+                onClick = { onEvent(SettingsUiEvent.OpenAccount) },
             )
 
             SettingsSectionTitle(title = stringResource(R.string.settings_sync_heading))
@@ -243,6 +241,95 @@ private fun SettingsValueRow(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun SettingsAccountCard(
+    status: AccountStatusUi,
+    onClick: () -> Unit,
+) {
+    val badgeResId = when (status) {
+        is AccountStatusUi.SignedIn -> R.string.settings_account_signed_in_badge
+        is AccountStatusUi.SessionExpired -> R.string.settings_account_expired_badge
+        AccountStatusUi.SignedOutLocal,
+        AccountStatusUi.Unconfigured,
+        -> R.string.settings_account_local_badge
+    }
+    val summary = when (status) {
+        is AccountStatusUi.SignedIn -> status.email
+        is AccountStatusUi.SessionExpired -> stringResource(R.string.settings_account_expired)
+        AccountStatusUi.SignedOutLocal -> stringResource(R.string.settings_account_signed_out)
+        AccountStatusUi.Unconfigured -> stringResource(R.string.settings_account_unconfigured)
+    }
+    val badgeContainerColor = when (status) {
+        is AccountStatusUi.SignedIn -> MaterialTheme.colorScheme.primaryContainer
+        is AccountStatusUi.SessionExpired -> MaterialTheme.colorScheme.errorContainer
+        AccountStatusUi.SignedOutLocal,
+        AccountStatusUi.Unconfigured,
+        -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val badgeContentColor = when (status) {
+        is AccountStatusUi.SignedIn -> MaterialTheme.colorScheme.onPrimaryContainer
+        is AccountStatusUi.SessionExpired -> MaterialTheme.colorScheme.onErrorContainer
+        AccountStatusUi.SignedOutLocal,
+        AccountStatusUi.Unconfigured,
+        -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    FieldOpsSectionCard(
+        modifier = Modifier
+            .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget)
+            .clickable(role = Role.Button, onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(FieldOpsDimens.SpacingLg),
+            horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SettingsTonalIconBadge(iconResId = R.drawable.ic_person)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingXs),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.destination_account_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = badgeContainerColor,
+                        contentColor = badgeContentColor,
+                    ) {
+                        Text(
+                            text = stringResource(badgeResId),
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(
+                                horizontal = FieldOpsDimens.SpacingSm,
+                                vertical = FieldOpsDimens.SpacingXs,
+                            ),
+                        )
+                    }
+                }
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                modifier = Modifier.size(FieldOpsDimens.IconMd),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

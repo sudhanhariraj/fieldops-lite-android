@@ -43,3 +43,7 @@ replay_pid*
 .externalNativeBuild
 .cxx
 local.properties
+
+# Firebase secrets / configuration
+google-services.json
+**/google-services.json

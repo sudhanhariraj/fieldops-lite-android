@@ -11,6 +11,7 @@ androidxComposeBom = "2026.03.01"
 nav3Core = "1.2.2"
 lifecycleViewmodelNav3 = "2.11.1"
 coroutines = "1.11.0"
+firebaseBom = "35.3.0"
 kotlinxSerializationJson = "1.13.0"
 room = "2.8.5"
 androidJunit5 = "2.0.2"
@@ -50,7 +51,10 @@ hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hil
 hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "hilt" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 javax-inject = { module = "javax.inject:javax.inject", version = "1" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junitBom" }

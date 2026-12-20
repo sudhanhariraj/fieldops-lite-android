@@ -133,6 +133,8 @@ fun TaskDetailScreen(
                 if (uiState.showDeleteConfirmation) {
                     AlertDialog(
                         onDismissRequest = { onEvent(TaskDetailUiEvent.DismissDeleteConfirmation) },
+                        shape = MaterialTheme.shapes.extraLarge,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         title = { Text(text = stringResource(R.string.task_detail_delete_title)) },
                         text = { Text(text = stringResource(R.string.task_detail_delete_message)) },
                         confirmButton = {

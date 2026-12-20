@@ -45,10 +45,33 @@ class MainNavigationTest {
         composeTestRule.onNodeWithText(activity.getString(R.string.nav_settings)).performClick()
         composeTestRule.onNodeWithText(activity.getString(R.string.settings_appearance_system)).assertIsDisplayed()
 
-        composeTestRule.onNodeWithText(activity.getString(R.string.settings_account_unavailable))
+        composeTestRule.onNodeWithText(activity.getString(R.string.settings_account_unconfigured))
             .performScrollTo()
             .performClick()
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_account_description)).assertIsDisplayed()
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText(activity.getString(R.string.auth_unconfigured_title))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(activity.getString(R.string.auth_unconfigured_title)).assertIsDisplayed()
+
+        // Switch between Sign in and Register modes cleanly
+        composeTestRule.onNodeWithText(activity.getString(R.string.auth_mode_register))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.auth_confirm_password_label))
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.auth_mode_sign_in))
+            .performScrollTo()
+            .performClick()
+
+        // Open and dismiss Forgot password dialog
+        composeTestRule.onNodeWithText(activity.getString(R.string.auth_forgot_password))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.auth_reset_title)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.action_cancel)).performClick()
+
         composeTestRule.onNodeWithContentDescription(activity.getString(R.string.cd_navigate_back)).performClick()
 
         composeTestRule.onNodeWithText(activity.getString(R.string.settings_sync_unavailable))
