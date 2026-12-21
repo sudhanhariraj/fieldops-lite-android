@@ -255,4 +255,62 @@
     <string name="settings_sync_local_only">Local only · Sign in to sync</string>
     <string name="dashboard_badge_pending" tools:ignore="PluralsCandidate">%1$d pending</string>
     <string name="dashboard_badge_conflicted" tools:ignore="PluralsCandidate">%1$d conflicts</string>
+
+    <!-- Conflict Resolution (Feature 009) -->
+    <string name="conflict_screen_title">Resolve conflict</string>
+    <string name="conflict_not_found_title">Conflict no longer active</string>
+    <string name="conflict_not_found_message">This conflict has already been resolved or belongs to a different account session.</string>
+    <string name="conflict_error_message">Unable to load this conflict right now. Your snapshots remain saved locally.</string>
+    <string name="conflict_posture_active_title">Concurrent edits detected</string>
+    <string name="conflict_posture_active_message">Choose which version to keep or manually edit all fields below. Resolving works offline and queues sync safely.</string>
+    <string name="conflict_posture_remote_deleted_title">Task deleted remotely</string>
+    <string name="conflict_posture_remote_deleted_message">This task was deleted on another device while you had local edits. Accept deletion or save your changes as a new task.</string>
+    <string name="conflict_posture_local_deleted_title">Deleted locally vs. remote edit</string>
+    <string name="conflict_posture_local_deleted_message">You deleted this task locally while a newer edit arrived remotely. Confirm deletion or accept the remote task.</string>
+    <string name="conflict_posture_both_deleted_title">Both versions deleted</string>
+    <string name="conflict_posture_both_deleted_message">Both devices deleted this task. Confirm to clear the conflict record while keeping the deletion tombstone.</string>
+    <string name="conflict_metadata_heading">Version context</string>
+    <string name="conflict_local_version_label">Local (%1$s)</string>
+    <string name="conflict_remote_version_label">Remote (%1$s)</string>
+    <string name="conflict_revision_value">v%1$d</string>
+    <string name="conflict_updated_at_label">Updated %1$s</string>
+    <string name="conflict_detected_at_label">Detected %1$s</string>
+    <string name="conflict_offline_note">Resolutions save offline immediately in local storage and synchronize when connected.</string>
+    <string name="conflict_field_changed_badge">Changed</string>
+    <string name="conflict_field_deletion_label">Deletion state</string>
+    <string name="conflict_state_active">Active task</string>
+    <string name="conflict_state_deleted">Deleted tombstone</string>
+    <string name="conflict_empty_value">None</string>
+    <string name="conflict_comparison_heading">Field comparison</string>
+    <string name="conflict_manual_editor_heading">Manual resolution editor</string>
+    <string name="conflict_manual_load_local">Start from local</string>
+    <string name="conflict_manual_load_remote">Start from remote</string>
+    <string name="conflict_action_keep_local">Keep local</string>
+    <string name="conflict_action_accept_remote">Accept remote</string>
+    <string name="conflict_action_manual_resolve">Edit &amp; resolve manually</string>
+    <string name="conflict_action_save_manual">Save resolved task</string>
+    <string name="conflict_action_cancel_manual">Cancel manual edit</string>
+    <string name="conflict_action_accept_deletion">Accept deletion</string>
+    <string name="conflict_action_save_as_new_task">Save as new task</string>
+    <string name="conflict_action_keep_local_deletion">Keep local deletion</string>
+    <string name="conflict_action_resolve">Resolve</string>
+    <string name="conflict_action_resolve_conflict">Resolve conflict</string>
+    <string name="conflict_banner_title">Sync conflict preserved</string>
+    <string name="conflict_banner_message">This task has conflicting local and remote versions. Resolve the conflict before editing or toggling status.</string>
+    <string name="conflict_sync_list_heading">Conflicts to resolve</string>
+    <string name="conflict_sync_list_remote_deleted">Deleted remotely · Tap to resolve</string>
+    <string name="conflict_sync_list_local_deleted">Deleted locally · Tap to resolve</string>
+    <plurals name="conflict_sync_list_fields_changed">
+        <item quantity="one">%1$d field differs · Tap to resolve</item>
+        <item quantity="other">%1$d fields differ · Tap to resolve</item>
+    </plurals>
+    <string name="conflict_resolved_local_message">Kept local changes and queued synchronization.</string>
+    <string name="conflict_resolved_remote_message">Accepted remote version.</string>
+    <string name="conflict_resolved_manual_message">Saved manual resolution and queued synchronization.</string>
+    <string name="conflict_resolved_deletion_message">Accepted remote deletion tombstone.</string>
+    <string name="conflict_resolved_new_task_message">Saved edits as a new task and kept the original deletion tombstone.</string>
+    <string name="conflict_resolved_local_deletion_message">Kept local deletion and queued synchronization.</string>
+    <string name="conflict_error_ownership_mismatch">Sign in with the owning account to resolve this conflict.</string>
+    <string name="conflict_error_invalid_action">That resolution action does not apply to this conflict state.</string>
+    <string name="conflict_error_storage">Could not save your conflict resolution. Both snapshots remain safe.</string>
 </resources>

@@ -12,6 +12,12 @@ interface ConflictSnapshotDao {
     fun observeByOwner(ownerKey: String): Flow<List<ConflictSnapshotEntity>>
 
     @Query("SELECT * FROM task_conflicts WHERE owner_key = :ownerKey AND task_id = :taskId LIMIT 1")
+    fun observeByOwnerAndTask(
+        ownerKey: String,
+        taskId: String,
+    ): Flow<ConflictSnapshotEntity?>
+
+    @Query("SELECT * FROM task_conflicts WHERE owner_key = :ownerKey AND task_id = :taskId LIMIT 1")
     suspend fun getByOwnerAndTask(
         ownerKey: String,
         taskId: String,

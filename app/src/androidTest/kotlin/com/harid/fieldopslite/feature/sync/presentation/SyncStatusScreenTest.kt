@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictDeletionPosture
 import com.harid.fieldopslite.feature.sync.domain.model.SyncStatus
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -98,5 +99,47 @@ class SyncStatusScreenTest {
         composeTestRule.onNodeWithText(activity.getString(R.string.sync_error_network_unavailable))
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun conflictedTasksList_FR006_US4_displaysConflictedItemsAndNavigatesOnClick() {
+        val activity = composeTestRule.activity
+        val events = mutableListOf<SyncStatusUiEvent>()
+
+        composeTestRule.setContent {
+            FieldOpsLiteTheme {
+                SyncStatusScreen(
+                    uiState = SyncStatusUiState.Content(
+                        status = SyncStatus.CONFLICTED,
+                        pendingCount = 0,
+                        conflictedCount = 1,
+                        lastSuccessfulSyncText = null,
+                        errorMessageResId = null,
+                        isSyncInProgress = false,
+                        isFirebaseConfigured = true,
+                        isAuthenticated = true,
+                        canSyncNow = true,
+                        conflicts = listOf(
+                            SyncConflictItemUi(
+                                taskId = "task-conflicted",
+                                title = "Calibrate sensor",
+                                posture = ConflictDeletionPosture.ACTIVE_BOTH,
+                                differingFieldCount = 2,
+                            ),
+                        ),
+                    ),
+                    onEvent = events::add,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(activity.getString(R.string.conflict_sync_list_heading))
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Calibrate sensor")
+            .performScrollTo()
+            .performClick()
+
+        assertEquals(listOf(SyncStatusUiEvent.ConflictClicked("task-conflicted")), events)
     }
 }

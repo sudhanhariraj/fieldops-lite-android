@@ -43,6 +43,7 @@ import com.harid.fieldopslite.core.designsystem.component.FieldOpsSegmentedSelec
 import com.harid.fieldopslite.core.designsystem.component.FieldOpsTopAppBar
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsDimens
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
+import com.harid.fieldopslite.core.designsystem.theme.FieldOpsTheme
 import com.harid.fieldopslite.feature.task.domain.model.TaskPriority
 import com.harid.fieldopslite.feature.task.domain.model.TaskStatus
 import com.harid.fieldopslite.feature.task.presentation.components.CenteredStatusMessage
@@ -60,6 +61,7 @@ fun TaskDetailRoute(
     onNavigateBack: () -> Unit,
     onNavigateToEdit: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateToConflict: (String) -> Unit = {},
     viewModel: TaskDetailViewModel =
         hiltViewModel<TaskDetailViewModel, TaskDetailViewModel.Factory>(
             creationCallback = { factory -> factory.create(navKey) },
@@ -67,13 +69,14 @@ fun TaskDetailRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(viewModel, onNavigateBack, onNavigateToEdit) {
+    LaunchedEffect(viewModel, onNavigateBack, onNavigateToEdit, onNavigateToConflict) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 TaskDetailEffect.NavigateBack,
                 TaskDetailEffect.DeletedAndNavigateBack,
                 -> onNavigateBack()
                 is TaskDetailEffect.NavigateToEdit -> onNavigateToEdit(effect.taskId)
+                is TaskDetailEffect.NavigateToConflict -> onNavigateToConflict(effect.taskId)
             }
         }
     }
@@ -181,6 +184,38 @@ private fun TaskDetailContent(
                 .widthIn(max = FieldOpsDimens.MaxContentWidth),
             verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingLg),
         ) {
+            if (state.isConflicted) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = FieldOpsTheme.colors.overdueContainer,
+                    contentColor = FieldOpsTheme.colors.onOverdueContainer,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(FieldOpsDimens.SpacingLg),
+                        verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.conflict_banner_title),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            text = stringResource(R.string.conflict_banner_message),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Button(
+                            onClick = { onEvent(TaskDetailUiEvent.ResolveConflictClicked) },
+                            shape = MaterialTheme.shapes.extraLarge,
+                            modifier = Modifier.defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+                        ) {
+                            Text(text = stringResource(R.string.conflict_action_resolve_conflict))
+                        }
+                    }
+                }
+            }
+
             if (state.actionErrorResId != null) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -292,7 +327,7 @@ private fun TaskDetailContent(
                     selectedOption = task.status,
                     onOptionSelected = { onEvent(TaskDetailUiEvent.ChangeStatus(it)) },
                     optionLabel = { status -> statusLabels[status.ordinal] },
-                    enabled = !state.isUpdatingStatus && !state.isDeleting,
+                    enabled = !state.isConflicted && !state.isUpdatingStatus && !state.isDeleting,
                 )
             }
 
@@ -302,7 +337,7 @@ private fun TaskDetailContent(
             ) {
                 Button(
                     onClick = { onEvent(TaskDetailUiEvent.EditClicked) },
-                    enabled = !state.isDeleting,
+                    enabled = !state.isConflicted && !state.isDeleting,
                     shape = MaterialTheme.shapes.extraLarge,
                     modifier = Modifier
                         .weight(1f)

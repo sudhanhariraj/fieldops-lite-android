@@ -1,12 +1,16 @@
 package com.harid.fieldopslite.feature.sync.data.local
 
 import androidx.room.withTransaction
+import com.harid.fieldopslite.core.common.AppOutcome
 import com.harid.fieldopslite.core.database.FieldOpsDatabase
 import com.harid.fieldopslite.core.dispatchers.DispatcherProvider
 import com.harid.fieldopslite.feature.sync.data.local.dao.ConflictSnapshotDao
 import com.harid.fieldopslite.feature.sync.data.mapper.SyncErrorMapper
 import com.harid.fieldopslite.feature.sync.data.mapper.toDomain
 import com.harid.fieldopslite.feature.sync.data.mapper.toEntity
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictResolutionChoice
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictResolutionError
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictResolutionResult
 import com.harid.fieldopslite.feature.sync.domain.model.ConflictSnapshot
 import com.harid.fieldopslite.feature.sync.domain.model.SyncError
 import com.harid.fieldopslite.feature.task.data.local.dao.PendingChangeDao
@@ -52,6 +56,19 @@ constructor(
         val ownerKey = OwnerScopeMapper.toStorageKey(ownerScope)
         return conflictSnapshotDao.observeByOwner(ownerKey)
             .map { list -> list.map { it.toDomain() } }
+            .flowOn(dispatcherProvider.io)
+    }
+
+    override fun observeConflict(
+        ownerScope: OwnerScope,
+        taskId: String,
+    ): Flow<ConflictSnapshot?> {
+        if (ownerScope !is OwnerScope.Account) {
+            return flowOf(null)
+        }
+        val ownerKey = OwnerScopeMapper.toStorageKey(ownerScope)
+        return conflictSnapshotDao.observeByOwnerAndTask(ownerKey, taskId)
+            .map { it?.toDomain() }
             .flowOn(dispatcherProvider.io)
     }
 
@@ -258,6 +275,50 @@ constructor(
                     lastSyncError = null,
                 ),
             )
+        }
+    }
+
+    override suspend fun resolveConflictAtomically(
+        ownerScope: OwnerScope.Account,
+        taskId: String,
+        choice: ConflictResolutionChoice,
+        newOperationId: String,
+        newTaskId: String,
+        now: Instant,
+    ): AppOutcome<ConflictResolutionResult, ConflictResolutionError> = withContext(dispatcherProvider.io) {
+        val ownerKey = OwnerScopeMapper.toStorageKey(ownerScope)
+        database.withTransaction {
+            val existingEntity = conflictSnapshotDao.getByOwnerAndTask(ownerKey, taskId)
+                ?: return@withTransaction AppOutcome.Failure(ConflictResolutionError.ConflictNotFound)
+            val conflict = existingEntity.toDomain()
+            val nextSeq = pendingChangeDao.getMaxSequenceNumber() + 1L
+            when (
+                val planned = ConflictResolutionPlanner.plan(
+                    conflict = conflict,
+                    choice = choice,
+                    newOperationId = newOperationId,
+                    newTaskId = newTaskId,
+                    nextSequenceNumber = nextSeq,
+                    now = now,
+                )
+            ) {
+                is AppOutcome.Failure -> planned
+                is AppOutcome.Success -> {
+                    val mutation = planned.value
+                    taskDao.upsertTask(mutation.originalTaskToPersist.toEntity())
+                    mutation.additionalNewTask?.let { newTask ->
+                        taskDao.insertTask(newTask.toEntity())
+                    }
+                    conflictSnapshotDao.deleteByOwnerAndTask(ownerKey, taskId)
+                    pendingChangeDao.findAnyForTask(ownerKey, taskId)?.let { stalePending ->
+                        pendingChangeDao.deleteByOperationId(stalePending.operationId)
+                    }
+                    mutation.pendingChangeToUpsert?.let { pendingChange ->
+                        pendingChangeDao.upsert(pendingChange.toEntity())
+                    }
+                    AppOutcome.Success(mutation.result)
+                }
+            }
         }
     }
 

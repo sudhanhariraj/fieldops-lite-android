@@ -38,6 +38,7 @@ sealed interface TaskDetailUiState {
 
     data class Content(
         val task: TaskDetailUiModel,
+        val isConflicted: Boolean = false,
         val isUpdatingStatus: Boolean = false,
         val isDeleting: Boolean = false,
         val showDeleteConfirmation: Boolean = false,
@@ -65,6 +66,8 @@ sealed interface TaskDetailUiEvent {
     data object ConfirmDelete : TaskDetailUiEvent
 
     data object DismissActionError : TaskDetailUiEvent
+
+    data object ResolveConflictClicked : TaskDetailUiEvent
 }
 
 sealed interface TaskDetailEffect {
@@ -73,4 +76,6 @@ sealed interface TaskDetailEffect {
     data class NavigateToEdit(val taskId: String) : TaskDetailEffect
 
     data object DeletedAndNavigateBack : TaskDetailEffect
+
+    data class NavigateToConflict(val taskId: String) : TaskDetailEffect
 }

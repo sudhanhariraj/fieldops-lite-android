@@ -22,6 +22,7 @@ import com.harid.fieldopslite.feature.auth.presentation.AccountRoute
 import com.harid.fieldopslite.feature.home.presentation.UnavailableDestinationScreen
 import com.harid.fieldopslite.feature.settings.presentation.SettingsRoute
 import com.harid.fieldopslite.feature.sync.presentation.SyncStatusRoute
+import com.harid.fieldopslite.feature.sync.presentation.conflict.ConflictResolutionRoute
 import com.harid.fieldopslite.feature.task.presentation.dashboard.DashboardRoute
 import com.harid.fieldopslite.feature.task.presentation.detail.TaskDetailRoute
 import com.harid.fieldopslite.feature.task.presentation.form.TaskFormRoute
@@ -112,6 +113,7 @@ fun MainNavigation(
                 navKey = key,
                 onNavigateBack = { navigator.navigateBack() },
                 onNavigateToEdit = { taskId -> navigator.navigateTo(TaskFormKey(taskId)) },
+                onNavigateToConflict = { taskId -> navigator.navigateTo(ConflictResolutionKey(taskId)) },
             )
         }
         entry<TaskFormKey> { key ->
@@ -127,6 +129,13 @@ fun MainNavigation(
         }
         entry<SyncStatusKey> {
             SyncStatusRoute(
+                onNavigateBack = { navigator.navigateBack() },
+                onNavigateToConflict = { taskId -> navigator.navigateTo(ConflictResolutionKey(taskId)) },
+            )
+        }
+        entry<ConflictResolutionKey> { key ->
+            ConflictResolutionRoute(
+                navKey = key,
                 onNavigateBack = { navigator.navigateBack() },
             )
         }

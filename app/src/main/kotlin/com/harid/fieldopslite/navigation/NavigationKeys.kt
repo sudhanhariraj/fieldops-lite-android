@@ -30,3 +30,7 @@ data object AccountKey : NavKey
 /** Navigation 3 route key for Synchronization Status (hosted from Settings). */
 @Serializable
 data object SyncStatusKey : NavKey
+
+/** Navigation 3 route key for inspecting and resolving a single task conflict (`FR-001`–`FR-010`). */
+@Serializable
+data class ConflictResolutionKey(val taskId: String) : NavKey

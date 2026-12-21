@@ -59,7 +59,12 @@ constructor() {
         now: Instant,
     ): OutboxAction {
         val account = ownerScope as? OwnerScope.Account ?: return OutboxAction.NoOp
-        if (existingPending != null && existingPending.syncStatus == PendingChangeStatus.PENDING) {
+        if (existingPending != null &&
+            (
+                existingPending.syncStatus == PendingChangeStatus.PENDING ||
+                    existingPending.syncStatus == PendingChangeStatus.FAILED
+                )
+        ) {
             return OutboxAction.Upsert(
                 existingPending.copy(
                     title = updatedTask.title,
@@ -68,6 +73,8 @@ constructor() {
                     status = updatedTask.status,
                     dueDate = updatedTask.dueDate,
                     updatedAt = now,
+                    attemptCount = 0,
+                    syncStatus = PendingChangeStatus.PENDING,
                 ),
             )
         }
@@ -100,7 +107,12 @@ constructor() {
         deletedAt: Instant,
     ): OutboxAction {
         val account = ownerScope as? OwnerScope.Account ?: return OutboxAction.NoOp
-        if (existingPending != null && existingPending.syncStatus == PendingChangeStatus.PENDING) {
+        if (existingPending != null &&
+            (
+                existingPending.syncStatus == PendingChangeStatus.PENDING ||
+                    existingPending.syncStatus == PendingChangeStatus.FAILED
+                )
+        ) {
             if (existingPending.operationType == PendingOperationType.CREATE) {
                 return OutboxAction.DeleteByOperationId(existingPending.operationId)
             }
@@ -114,6 +126,8 @@ constructor() {
                     dueDate = null,
                     deletedAt = deletedAt,
                     updatedAt = deletedAt,
+                    attemptCount = 0,
+                    syncStatus = PendingChangeStatus.PENDING,
                 ),
             )
         }

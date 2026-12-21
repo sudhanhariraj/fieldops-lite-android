@@ -167,4 +167,72 @@ class OutboxReconcilerTest {
         assertEquals(t2, deleteAction.pendingChange.deletedAt)
         assertEquals(null, deleteAction.pendingChange.title)
     }
+
+    @Test
+    fun `FR-007 US3 editing or deleting after FAILED mutation supersedes failed op cleanly without duplicates`() {
+        val failedUpdate = PendingChange(
+            operationId = "op-failed-upd",
+            ownerScope = account,
+            taskId = "task-1",
+            operationType = PendingOperationType.UPDATE,
+            baseRevision = 4L,
+            sequenceNumber = 5L,
+            title = "Failed edit",
+            description = "Line 2",
+            priority = TaskPriority.MEDIUM,
+            status = TaskStatus.TODO,
+            dueDate = null,
+            deletedAt = null,
+            createdAt = t0,
+            updatedAt = t1,
+            attemptCount = 3,
+            syncStatus = PendingChangeStatus.FAILED,
+        )
+
+        val editedAfterFailure = reconciler.reconcileOnUpdate(
+            ownerScope = account,
+            updatedTask = sampleTask(revision = 4L, title = "Retried edit").copy(updatedAt = t2),
+            existingPending = failedUpdate,
+            operationId = "op-new-upd",
+            nextSequenceNumber = 8L,
+            now = t2,
+        ) as OutboxAction.Upsert
+
+        assertEquals("op-failed-upd", editedAfterFailure.pendingChange.operationId)
+        assertEquals(PendingOperationType.UPDATE, editedAfterFailure.pendingChange.operationType)
+        assertEquals(PendingChangeStatus.PENDING, editedAfterFailure.pendingChange.syncStatus)
+        assertEquals(0, editedAfterFailure.pendingChange.attemptCount)
+        assertEquals("Retried edit", editedAfterFailure.pendingChange.title)
+
+        val deletedAfterFailure = reconciler.reconcileOnDelete(
+            ownerScope = account,
+            deletedTask = sampleTask(revision = 4L).copy(updatedAt = t2, deletedAt = t2),
+            existingPending = failedUpdate,
+            operationId = "op-new-del",
+            nextSequenceNumber = 9L,
+            deletedAt = t2,
+        ) as OutboxAction.Upsert
+
+        assertEquals(PendingOperationType.DELETE, deletedAfterFailure.pendingChange.operationType)
+        assertEquals(PendingChangeStatus.PENDING, deletedAfterFailure.pendingChange.syncStatus)
+        assertEquals(0, deletedAfterFailure.pendingChange.attemptCount)
+        assertEquals(4L, deletedAfterFailure.pendingChange.baseRevision)
+
+        val failedCreate = failedUpdate.copy(
+            operationId = "op-failed-create",
+            operationType = PendingOperationType.CREATE,
+            baseRevision = 0L,
+        )
+        assertEquals(
+            OutboxAction.DeleteByOperationId("op-failed-create"),
+            reconciler.reconcileOnDelete(
+                ownerScope = account,
+                deletedTask = sampleTask(revision = 0L).copy(updatedAt = t2, deletedAt = t2),
+                existingPending = failedCreate,
+                operationId = "op-del-create",
+                nextSequenceNumber = 10L,
+                deletedAt = t2,
+            ),
+        )
+    }
 }

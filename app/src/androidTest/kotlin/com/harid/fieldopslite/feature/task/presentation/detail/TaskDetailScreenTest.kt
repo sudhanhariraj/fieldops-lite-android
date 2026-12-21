@@ -149,4 +149,31 @@ class TaskDetailScreenTest {
 
         assertEquals(listOf(TaskDetailUiEvent.DismissActionError), events)
     }
+
+    @Test
+    fun conflictedBanner_FR006_US4_displaysConflictBannerAndTriggersResolve() {
+        val activity = composeTestRule.activity
+        val events = mutableListOf<TaskDetailUiEvent>()
+
+        composeTestRule.setContent {
+            FieldOpsLiteTheme {
+                TaskDetailScreen(
+                    uiState = TaskDetailUiState.Content(
+                        task = sampleUiModel(),
+                        isConflicted = true,
+                    ),
+                    onEvent = events::add,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(activity.getString(R.string.conflict_banner_title))
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.conflict_action_resolve_conflict))
+            .performScrollTo()
+            .performClick()
+
+        assertEquals(listOf(TaskDetailUiEvent.ResolveConflictClicked), events)
+    }
 }

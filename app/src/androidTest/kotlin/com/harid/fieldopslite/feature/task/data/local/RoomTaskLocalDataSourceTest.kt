@@ -233,4 +233,51 @@ class RoomTaskLocalDataSourceTest {
         assertEquals(listOf("op-a"), dataSource.getPendingChanges(accountA).map { it.operationId })
         assertEquals(listOf("op-b"), dataSource.getPendingChanges(accountB).map { it.operationId })
     }
+
+    @Test
+    fun fr007_us3_deleteAfterFailedUpdateCoalescesWithoutDuplicateOutboxAndClearsConflict() = runBlocking {
+        val ownerKey = OwnerScopeMapper.toStorageKey(accountA)
+        dataSource.createTaskAtomically(
+            sampleTask(id = "task-fail-del", revision = 2L).copy(revision = 2L),
+            outboxOperationId = "op-seed",
+        )
+        database.pendingChangeDao().deleteByOperationId("op-seed")
+        database.pendingChangeDao().upsert(
+            com.harid.fieldopslite.feature.task.data.local.entity.PendingChangeEntity(
+                operationId = "op-failed",
+                ownerKey = ownerKey,
+                taskId = "task-fail-del",
+                operationType = PendingOperationType.UPDATE.name,
+                baseRevision = 2L,
+                sequenceNumber = 20L,
+                title = "Stale edit",
+                description = "",
+                priority = TaskPriority.HIGH.name,
+                status = TaskStatus.IN_PROGRESS.name,
+                dueDate = null,
+                deletedAtEpochMs = null,
+                createdAtEpochMs = t0.toEpochMilli(),
+                updatedAtEpochMs = t1.toEpochMilli(),
+                attemptCount = 2,
+                syncStatus = com.harid.fieldopslite.feature.task.domain.model.PendingChangeStatus.FAILED.name,
+            ),
+        )
+
+        val deleted = dataSource.deleteTaskAtomically(
+            ownerScope = accountA,
+            taskId = "task-fail-del",
+            deletedAt = t2,
+            outboxOperationId = "op-del-after-fail",
+        )
+
+        assertTrue(deleted)
+        val pending = dataSource.getPendingChanges(accountA)
+        assertEquals(1, pending.size)
+        assertEquals(PendingOperationType.DELETE, pending.single().operationType)
+        assertEquals(
+            com.harid.fieldopslite.feature.task.domain.model.PendingChangeStatus.PENDING,
+            pending.single().syncStatus,
+        )
+        assertEquals(0, pending.single().attemptCount)
+    }
 }

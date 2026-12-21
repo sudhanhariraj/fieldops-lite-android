@@ -1,6 +1,7 @@
 package com.harid.fieldopslite.feature.sync.presentation
 
 import android.content.res.Configuration
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,7 @@ import com.harid.fieldopslite.core.designsystem.component.FieldOpsTopAppBar
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsDimens
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsTheme
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictDeletionPosture
 import com.harid.fieldopslite.feature.sync.domain.model.SyncStatus
 import com.harid.fieldopslite.feature.task.presentation.components.CenteredStatusMessage
 import com.harid.fieldopslite.feature.task.presentation.components.LoadingStateContent
@@ -53,16 +56,18 @@ import com.harid.fieldopslite.feature.task.presentation.components.LoadingStateC
 fun SyncStatusRoute(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateToConflict: (String) -> Unit = {},
     viewModel: SyncStatusViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
 
-    LaunchedEffect(viewModel, onNavigateBack, resources) {
+    LaunchedEffect(viewModel, onNavigateBack, onNavigateToConflict, resources) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 SyncStatusEffect.NavigateBack -> onNavigateBack()
+                is SyncStatusEffect.NavigateToConflict -> onNavigateToConflict(effect.taskId)
                 is SyncStatusEffect.ShowMessage ->
                     snackbarHostState.showSnackbar(resources.getString(effect.messageResId))
             }
@@ -228,6 +233,13 @@ private fun SyncStatusContent(
                 }
             }
 
+            if (state.conflicts.isNotEmpty()) {
+                ConflictedTasksSectionCard(
+                    conflicts = state.conflicts,
+                    onConflictClick = { taskId -> onEvent(SyncStatusUiEvent.ConflictClicked(taskId)) },
+                )
+            }
+
             FieldOpsSectionCard {
                 Row(
                     modifier = Modifier
@@ -330,6 +342,77 @@ private fun SyncMetricRow(
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+@Composable
+private fun ConflictedTasksSectionCard(
+    conflicts: List<SyncConflictItemUi>,
+    onConflictClick: (String) -> Unit,
+) {
+    FieldOpsSectionCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(FieldOpsDimens.SpacingLg),
+            verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm),
+        ) {
+            Text(
+                text = stringResource(R.string.conflict_sync_list_heading),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            conflicts.forEachIndexed { index, item ->
+                val subtitle = when (item.posture) {
+                    ConflictDeletionPosture.REMOTE_DELETED ->
+                        stringResource(R.string.conflict_sync_list_remote_deleted)
+
+                    ConflictDeletionPosture.LOCAL_DELETED ->
+                        stringResource(R.string.conflict_sync_list_local_deleted)
+
+                    ConflictDeletionPosture.ACTIVE_BOTH,
+                    ConflictDeletionPosture.BOTH_DELETED,
+                    -> pluralStringResource(
+                        R.plurals.conflict_sync_list_fields_changed,
+                        item.differingFieldCount.coerceAtLeast(1),
+                        item.differingFieldCount.coerceAtLeast(1),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget)
+                        .clickable(role = Role.Button) { onConflictClick(item.taskId) }
+                        .padding(vertical = FieldOpsDimens.SpacingXs),
+                    horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingXs),
+                    ) {
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_chevron_right),
+                        contentDescription = stringResource(R.string.conflict_action_resolve),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (index < conflicts.lastIndex) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+            }
+        }
     }
 }
 

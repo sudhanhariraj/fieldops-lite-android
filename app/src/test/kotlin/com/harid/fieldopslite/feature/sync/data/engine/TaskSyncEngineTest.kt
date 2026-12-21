@@ -382,4 +382,54 @@ class TaskSyncEngineTest {
         val midSwitchOutcome = createEngine(remote = switchingRemote).sync()
         assertEquals(AppOutcome.Success(SyncRunOutcome.StoppedByAccountChange), midSwitchOutcome)
     }
+
+    @Test
+    fun `FR-003 SC-003 newer remote revision arriving before KeepLocal sync produces new conflict without overwriting remote`() = runTest {
+        val scope = OwnerScope.Account("user-a")
+        // Remote starts at rev 1, then advances to rev 2 (conflict), then rev 3 while KeepLocal was anchored at rev 2
+        remoteRepository.createTask(
+            RemoteCreateTaskRequest("user-a", "t-reconflict", "op-r1", TaskDraft("Base"), initialTime, initialTime),
+        )
+        remoteRepository.updateTask(
+            RemoteUpdateTaskRequest("user-a", "t-reconflict", "op-r2", 1L, TaskDraft("Remote v2"), initialTime.plusSeconds(2)),
+        )
+        remoteRepository.updateTask(
+            RemoteUpdateTaskRequest("user-a", "t-reconflict", "op-r3", 2L, TaskDraft("Remote v3"), initialTime.plusSeconds(4)),
+        )
+
+        // User resolved earlier rev-2 conflict offline via KeepLocal (anchored to baseRevision = 2)
+        localStore.seedTask(
+            Task("t-reconflict", scope, "KeepLocal draft", "", TaskPriority.HIGH, TaskStatus.TODO, null, initialTime, initialTime.plusSeconds(3), null, 2L),
+        )
+        localStore.seedPendingChange(
+            PendingChange(
+                operationId = "op-keep-local-v2",
+                ownerScope = scope,
+                taskId = "t-reconflict",
+                operationType = PendingOperationType.UPDATE,
+                baseRevision = 2L,
+                sequenceNumber = 1L,
+                title = "KeepLocal draft",
+                description = "",
+                priority = TaskPriority.HIGH,
+                status = TaskStatus.TODO,
+                dueDate = null,
+                deletedAt = null,
+                createdAt = initialTime,
+                updatedAt = initialTime.plusSeconds(3),
+            ),
+        )
+
+        val result = createEngine().sync()
+        assertTrue(result is AppOutcome.Success<*>)
+
+        // Server v3 was NOT overwritten; new ConflictSnapshot records Local ("KeepLocal draft") vs Remote ("Remote v3", rev 3)
+        val conflicts = localStore.allConflictsFor(scope)
+        assertEquals(1, conflicts.size)
+        assertEquals("KeepLocal draft", conflicts.single().localTask.title)
+        assertEquals("Remote v3", conflicts.single().remoteRecord.task.title)
+        assertEquals(3L, conflicts.single().remoteRecord.task.revision)
+        val serverTask = (remoteRepository.getTask("user-a", "t-reconflict") as AppOutcome.Success).value!!
+        assertEquals("Remote v3", serverTask.task.title)
+    }
 }

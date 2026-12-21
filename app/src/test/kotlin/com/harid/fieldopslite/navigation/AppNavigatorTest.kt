@@ -63,6 +63,11 @@ class AppNavigatorTest {
         navigator.navigateTo(SettingsKey)
         val syncRoute: NavKey = SyncStatusKey
         navigator.navigateTo(syncRoute)
+        val conflictRoute: NavKey = ConflictResolutionKey("task-1")
+        navigator.navigateTo(conflictRoute)
+
+        assertTrue(navigator.navigateBack())
+        assertEquals(listOf<NavKey>(SettingsKey, SyncStatusKey), navigator.currentBackStack)
 
         assertTrue(navigator.navigateBack())
         assertEquals(listOf<NavKey>(SettingsKey), navigator.currentBackStack)

@@ -3,9 +3,14 @@ package com.harid.fieldopslite.feature.task.presentation.detail
 import app.cash.turbine.test
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.dispatchers.MainDispatcherExtension
+import com.harid.fieldopslite.feature.sync.domain.FakeConflictResolutionRepository
+import com.harid.fieldopslite.feature.sync.domain.comparison.ConflictDiffCalculator
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictSnapshot
+import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveConflictUseCase
 import com.harid.fieldopslite.feature.task.domain.FakeTaskRepository
 import com.harid.fieldopslite.feature.task.domain.FakeTimeProvider
 import com.harid.fieldopslite.feature.task.domain.model.OwnerScope
+import com.harid.fieldopslite.feature.task.domain.model.RemoteTaskRecord
 import com.harid.fieldopslite.feature.task.domain.model.Task
 import com.harid.fieldopslite.feature.task.domain.model.TaskError
 import com.harid.fieldopslite.feature.task.domain.model.TaskPriority
@@ -19,7 +24,6 @@ import com.harid.fieldopslite.feature.task.domain.validation.TaskValidator
 import com.harid.fieldopslite.navigation.TaskDetailKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -37,18 +41,21 @@ class TaskDetailViewModelTest {
     val mainDispatcherExtension = MainDispatcherExtension()
 
     private val repository = FakeTaskRepository()
+    private val conflictRepository = FakeConflictResolutionRepository()
     private val validator = TaskValidator()
     private val timeProvider = FakeTimeProvider(Instant.parse("2026-12-18T12:00:00Z"))
+    private val scopeFlow = kotlinx.coroutines.flow.MutableStateFlow<OwnerScope>(OwnerScope.DeviceLocal)
     private val ownerScopeProvider = object : OwnerScopeProvider {
-        override fun observeActiveOwnerScope(): Flow<OwnerScope> = flowOf(OwnerScope.DeviceLocal)
+        override fun observeActiveOwnerScope(): Flow<OwnerScope> = scopeFlow
 
-        override fun currentOwnerScope(): OwnerScope = OwnerScope.DeviceLocal
+        override fun currentOwnerScope(): OwnerScope = scopeFlow.value
     }
 
     private fun createViewModel(taskId: String = "task-1"): TaskDetailViewModel = TaskDetailViewModel(
         navKey = TaskDetailKey(taskId),
         getActiveOwnerScope = GetActiveOwnerScopeUseCase(ownerScopeProvider),
         observeTaskById = ObserveTaskByIdUseCase(repository, validator),
+        observeConflict = ObserveConflictUseCase(conflictRepository, ConflictDiffCalculator()),
         updateTaskStatus = UpdateTaskStatusUseCase(repository, validator, timeProvider),
         deleteTask = DeleteTaskUseCase(repository, validator, timeProvider),
         timeProvider = timeProvider,
@@ -191,6 +198,42 @@ class TaskDetailViewModelTest {
             val completedState = awaitItem() as TaskDetailUiState.Content
             assertFalse(completedState.task.isOverdue)
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `FR-006 US4 surfaces conflict state and routes to ConflictResolution on ResolveConflictClicked`() = runTest {
+        val account = OwnerScope.Account("uid-1")
+        scopeFlow.value = account
+        val t0 = Instant.parse("2026-12-20T09:00:00Z")
+        repository.seed(sampleTask().copy(ownerScope = account))
+        conflictRepository.putConflict(
+            ConflictSnapshot(
+                conflictId = "c-1",
+                ownerScope = account,
+                taskId = "task-1",
+                localTask = sampleTask().copy(ownerScope = account),
+                remoteRecord = RemoteTaskRecord(
+                    sampleTask().copy(ownerScope = account, title = "Remote title", revision = 2L),
+                    t0,
+                    "op-r",
+                ),
+                detectedAt = t0,
+            ),
+        )
+
+        val viewModel = createViewModel("task-1")
+
+        viewModel.uiState.test {
+            assertEquals(TaskDetailUiState.Loading, awaitItem())
+            val content = awaitItem() as TaskDetailUiState.Content
+            assertTrue(content.isConflicted)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        viewModel.effects.test {
+            viewModel.onEvent(TaskDetailUiEvent.ResolveConflictClicked)
+            assertEquals(TaskDetailEffect.NavigateToConflict("task-1"), awaitItem())
         }
     }
 }
