@@ -5,13 +5,21 @@ import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.common.AppOutcome
 import com.harid.fieldopslite.core.dispatchers.MainDispatcherExtension
 import com.harid.fieldopslite.feature.sync.domain.FakeSyncRepository
+import com.harid.fieldopslite.feature.sync.domain.comparison.ConflictDiffCalculator
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictDeletionPosture
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictSnapshot
 import com.harid.fieldopslite.feature.sync.domain.model.SyncError
 import com.harid.fieldopslite.feature.sync.domain.model.SyncRunOutcome
 import com.harid.fieldopslite.feature.sync.domain.model.SyncStateSummary
 import com.harid.fieldopslite.feature.sync.domain.model.SyncStatus
+import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveConflictsUseCase
 import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveSyncSummaryUseCase
 import com.harid.fieldopslite.feature.sync.domain.usecase.RequestForegroundSyncUseCase
 import com.harid.fieldopslite.feature.task.domain.model.OwnerScope
+import com.harid.fieldopslite.feature.task.domain.model.RemoteTaskRecord
+import com.harid.fieldopslite.feature.task.domain.model.Task
+import com.harid.fieldopslite.feature.task.domain.model.TaskPriority
+import com.harid.fieldopslite.feature.task.domain.model.TaskStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -35,7 +43,9 @@ class SyncStatusViewModelTest {
 
     private fun createViewModel(): SyncStatusViewModel = SyncStatusViewModel(
         observeSyncSummary = ObserveSyncSummaryUseCase(syncRepository),
+        observeConflicts = ObserveConflictsUseCase(syncRepository),
         requestForegroundSync = RequestForegroundSyncUseCase(syncRepository),
+        diffCalculator = ConflictDiffCalculator(),
     )
 
     @Test
@@ -120,7 +130,9 @@ class SyncStatusViewModelTest {
         }
         val viewModel = SyncStatusViewModel(
             observeSyncSummary = ObserveSyncSummaryUseCase(gatedRepo),
+            observeConflicts = ObserveConflictsUseCase(gatedRepo),
             requestForegroundSync = RequestForegroundSyncUseCase(gatedRepo),
+            diffCalculator = ConflictDiffCalculator(),
         )
 
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -145,6 +157,54 @@ class SyncStatusViewModelTest {
             val effect = awaitItem() as SyncStatusEffect.ShowMessage
             assertEquals(R.string.sync_completed_message, effect.messageResId)
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `FR-006 US4 exposes conflicted tasks list and navigates to ConflictResolution on click`() = runTest {
+        val scope = OwnerScope.Account("uid-1")
+        val t0 = Instant.parse("2026-12-21T08:00:00Z")
+        syncRepository.summaryFlow.value = SyncStateSummary(
+            ownerScope = scope,
+            status = SyncStatus.CONFLICTED,
+            pendingCount = 0,
+            conflictedCount = 1,
+            lastSuccessfulSyncAt = null,
+            lastError = null,
+            isSyncInProgress = false,
+            isFirebaseConfigured = true,
+        )
+        syncRepository.conflictsFlow.value = AppOutcome.Success(
+            listOf(
+                ConflictSnapshot(
+                    conflictId = "c-1",
+                    ownerScope = scope,
+                    taskId = "task-c",
+                    localTask = Task("task-c", scope, "Local check", "", TaskPriority.HIGH, TaskStatus.TODO, null, t0, t0, null, 1L),
+                    remoteRecord = RemoteTaskRecord(
+                        Task("task-c", scope, "Remote check", "", TaskPriority.LOW, TaskStatus.TODO, null, t0, t0, null, 2L),
+                        t0,
+                        "op-r",
+                    ),
+                    detectedAt = t0,
+                ),
+            ),
+        )
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            assertEquals(SyncStatusUiState.Loading, awaitItem())
+            val state = awaitItem() as SyncStatusUiState.Content
+            assertEquals(1, state.conflicts.size)
+            assertEquals("task-c", state.conflicts.single().taskId)
+            assertEquals(ConflictDeletionPosture.ACTIVE_BOTH, state.conflicts.single().posture)
+            assertEquals(2, state.conflicts.single().differingFieldCount)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        viewModel.effects.test {
+            viewModel.onEvent(SyncStatusUiEvent.ConflictClicked("task-c"))
+            assertEquals(SyncStatusEffect.NavigateToConflict("task-c"), awaitItem())
         }
     }
 }

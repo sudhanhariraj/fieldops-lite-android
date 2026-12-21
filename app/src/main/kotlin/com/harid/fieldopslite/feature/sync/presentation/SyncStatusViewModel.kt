@@ -4,16 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.common.AppOutcome
+import com.harid.fieldopslite.feature.sync.domain.comparison.ConflictDiffCalculator
 import com.harid.fieldopslite.feature.sync.domain.model.SyncError
 import com.harid.fieldopslite.feature.sync.domain.model.SyncRunOutcome
 import com.harid.fieldopslite.feature.sync.domain.model.SyncStateSummary
 import com.harid.fieldopslite.feature.sync.domain.model.SyncStatus
+import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveConflictsUseCase
 import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveSyncSummaryUseCase
 import com.harid.fieldopslite.feature.sync.domain.usecase.RequestForegroundSyncUseCase
 import com.harid.fieldopslite.feature.sync.presentation.mapper.toMessageResId
 import com.harid.fieldopslite.feature.task.domain.model.OwnerScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +24,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -32,24 +37,38 @@ import java.time.format.FormatStyle
 import javax.inject.Inject
 
 /** State holder for [SyncStatusScreen] coordinating single-flight foreground sync (`FR-008`, `FR-014`). */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SyncStatusViewModel
 @Inject
 constructor(
     observeSyncSummary: ObserveSyncSummaryUseCase,
+    observeConflicts: ObserveConflictsUseCase,
     private val requestForegroundSync: RequestForegroundSyncUseCase,
+    private val diffCalculator: ConflictDiffCalculator,
 ) : ViewModel() {
     private val localManualSyncActive = MutableStateFlow(false)
     private val transientErrorResId = MutableStateFlow<Int?>(null)
     private val effectChannel = Channel<SyncStatusEffect>(Channel.BUFFERED)
     val effects: Flow<SyncStatusEffect> = effectChannel.receiveAsFlow()
 
+    private val summaryFlow = observeSyncSummary()
+    private val conflictsFlow = summaryFlow.flatMapLatest { summary ->
+        when (summary.ownerScope) {
+            OwnerScope.DeviceLocal -> flowOf(emptyList())
+            is OwnerScope.Account -> observeConflicts(summary.ownerScope).map { outcome ->
+                (outcome as? AppOutcome.Success)?.value.orEmpty()
+            }
+        }
+    }
+
     val uiState: StateFlow<SyncStatusUiState> = combine(
-        observeSyncSummary(),
+        summaryFlow,
+        conflictsFlow,
         localManualSyncActive,
         transientErrorResId,
-    ) { summary, manualActive, inlineError ->
-        mapSummaryToUiState(summary, manualActive, inlineError)
+    ) { summary, conflicts, manualActive, inlineError ->
+        mapSummaryToUiState(summary, conflicts, manualActive, inlineError)
     }
         .map<SyncStatusUiState, SyncStatusUiState> { it }
         .catch { throwable ->
@@ -66,6 +85,8 @@ constructor(
         when (event) {
             SyncStatusUiEvent.NavigateBackClicked -> effectChannel.trySend(SyncStatusEffect.NavigateBack)
             SyncStatusUiEvent.SyncNowClicked -> triggerForegroundSync()
+            is SyncStatusUiEvent.ConflictClicked ->
+                effectChannel.trySend(SyncStatusEffect.NavigateToConflict(event.taskId))
         }
     }
 
@@ -116,6 +137,7 @@ constructor(
 
     private fun mapSummaryToUiState(
         summary: SyncStateSummary,
+        conflicts: List<com.harid.fieldopslite.feature.sync.domain.model.ConflictSnapshot>,
         manualActive: Boolean,
         inlineErrorResId: Int?,
     ): SyncStatusUiState.Content {
@@ -127,6 +149,15 @@ constructor(
             summary.isFirebaseConfigured &&
             !effectiveSyncing &&
             summary.lastError != SyncError.SessionExpired
+        val conflictItems = conflicts.map { snapshot ->
+            val diff = diffCalculator.calculate(snapshot)
+            SyncConflictItemUi(
+                taskId = snapshot.taskId,
+                title = snapshot.localTask.title.ifBlank { snapshot.remoteRecord.task.title },
+                posture = diff.posture,
+                differingFieldCount = diff.differingFields.size,
+            )
+        }
 
         return SyncStatusUiState.Content(
             status = effectiveStatus,
@@ -138,6 +169,7 @@ constructor(
             isFirebaseConfigured = summary.isFirebaseConfigured,
             isAuthenticated = isAuthenticated,
             canSyncNow = canSync,
+            conflicts = conflictItems,
         )
     }
 

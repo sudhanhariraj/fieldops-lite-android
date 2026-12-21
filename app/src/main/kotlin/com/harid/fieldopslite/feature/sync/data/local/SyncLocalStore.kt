@@ -1,5 +1,9 @@
 package com.harid.fieldopslite.feature.sync.data.local
 
+import com.harid.fieldopslite.core.common.AppOutcome
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictResolutionChoice
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictResolutionError
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictResolutionResult
 import com.harid.fieldopslite.feature.sync.domain.model.ConflictSnapshot
 import com.harid.fieldopslite.feature.sync.domain.model.SyncError
 import com.harid.fieldopslite.feature.task.domain.model.OwnerScope
@@ -30,6 +34,11 @@ data class PullPageApplyStats(
 /** Transactional local storage boundary for the synchronization engine. */
 interface SyncLocalStore {
     fun observeConflicts(ownerScope: OwnerScope): Flow<List<ConflictSnapshot>>
+
+    fun observeConflict(
+        ownerScope: OwnerScope,
+        taskId: String,
+    ): Flow<ConflictSnapshot?>
 
     fun observeSyncMetadata(ownerScope: OwnerScope): Flow<SyncMetadataSnapshot?>
 
@@ -99,4 +108,13 @@ interface SyncLocalStore {
         ownerScope: OwnerScope.Account,
         lastSuccessfulSyncAt: Instant,
     )
+
+    suspend fun resolveConflictAtomically(
+        ownerScope: OwnerScope.Account,
+        taskId: String,
+        choice: ConflictResolutionChoice,
+        newOperationId: String,
+        newTaskId: String,
+        now: Instant,
+    ): AppOutcome<ConflictResolutionResult, ConflictResolutionError>
 }

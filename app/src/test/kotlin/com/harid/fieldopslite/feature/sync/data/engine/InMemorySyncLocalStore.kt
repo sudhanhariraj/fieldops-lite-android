@@ -1,9 +1,14 @@
 package com.harid.fieldopslite.feature.sync.data.engine
 
+import com.harid.fieldopslite.core.common.AppOutcome
+import com.harid.fieldopslite.feature.sync.data.local.ConflictResolutionPlanner
 import com.harid.fieldopslite.feature.sync.data.local.PullPageApplyStats
 import com.harid.fieldopslite.feature.sync.data.local.SyncLocalStore
 import com.harid.fieldopslite.feature.sync.data.local.SyncMetadataSnapshot
 import com.harid.fieldopslite.feature.sync.data.local.SyncMetadataStatus
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictResolutionChoice
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictResolutionError
+import com.harid.fieldopslite.feature.sync.domain.model.ConflictResolutionResult
 import com.harid.fieldopslite.feature.sync.domain.model.ConflictSnapshot
 import com.harid.fieldopslite.feature.sync.domain.model.SyncError
 import com.harid.fieldopslite.feature.task.data.mapper.OwnerScopeMapper
@@ -40,6 +45,12 @@ class InMemorySyncLocalStore : SyncLocalStore {
         pending[change.operationId] = change
     }
 
+    fun seedConflict(snapshot: ConflictSnapshot) {
+        val ownerKey = OwnerScopeMapper.toStorageKey(snapshot.ownerScope)
+        conflicts[ownerKey to snapshot.taskId] = snapshot
+        conflictsVersion.value += 1
+    }
+
     fun allTasksFor(ownerScope: OwnerScope): List<Task> {
         val key = OwnerScopeMapper.toStorageKey(ownerScope)
         return tasks.filterKeys { it.first == key }.values.toList()
@@ -62,6 +73,16 @@ class InMemorySyncLocalStore : SyncLocalStore {
             } else {
                 conflicts.filterKeys { it.first == key }.values.toList()
             }
+        }
+    }
+
+    override fun observeConflict(
+        ownerScope: OwnerScope,
+        taskId: String,
+    ): Flow<ConflictSnapshot?> {
+        val key = OwnerScopeMapper.toStorageKey(ownerScope)
+        return conflictsVersion.map {
+            if (ownerScope !is OwnerScope.Account) null else conflicts[key to taskId]
         }
     }
 
@@ -269,6 +290,47 @@ class InMemorySyncLocalStore : SyncLocalStore {
             lastError = null,
         )
         metadataVersion.value += 1
+    }
+
+    override suspend fun resolveConflictAtomically(
+        ownerScope: OwnerScope.Account,
+        taskId: String,
+        choice: ConflictResolutionChoice,
+        newOperationId: String,
+        newTaskId: String,
+        now: Instant,
+    ): AppOutcome<ConflictResolutionResult, ConflictResolutionError> {
+        val ownerKey = OwnerScopeMapper.toStorageKey(ownerScope)
+        val conflict = conflicts[ownerKey to taskId]
+            ?: return AppOutcome.Failure(ConflictResolutionError.ConflictNotFound)
+        val nextSeq = (pending.values.maxOfOrNull { it.sequenceNumber } ?: 0L) + 1L
+        return when (
+            val planned = ConflictResolutionPlanner.plan(
+                conflict = conflict,
+                choice = choice,
+                newOperationId = newOperationId,
+                newTaskId = newTaskId,
+                nextSequenceNumber = nextSeq,
+                now = now,
+            )
+        ) {
+            is AppOutcome.Failure -> planned
+            is AppOutcome.Success -> {
+                val mutation = planned.value
+                tasks[ownerKey to taskId] = mutation.originalTaskToPersist
+                mutation.additionalNewTask?.let { newTask ->
+                    tasks[ownerKey to newTask.id] = newTask
+                }
+                conflicts.remove(ownerKey to taskId)
+                pending.entries.removeAll { it.value.ownerScope == ownerScope && it.value.taskId == taskId }
+                mutation.pendingChangeToUpsert?.let { up ->
+                    pending[up.operationId] = up
+                }
+                tasksVersion.value += 1
+                conflictsVersion.value += 1
+                AppOutcome.Success(mutation.result)
+            }
+        }
     }
 
     private fun pendingToTaskFallback(pending: PendingChange, now: Instant): Task = Task(

@@ -168,10 +168,14 @@ class MainNavigationTest {
         composeTestRule.onNodeWithText(activity.getString(R.string.sort_priority_high)).performClick()
         composeTestRule.onNodeWithText("Replace valve").assertIsDisplayed().performClick()
 
-        // Change status & verify details
+        // Change status & verify details (and confirm non-conflicted tasks hide conflict UI per US1)
         composeTestRule.onNodeWithText(activity.getString(R.string.status_completed))
             .performScrollTo()
             .performClick()
+        org.junit.Assert.assertTrue(
+            composeTestRule.onAllNodesWithText(activity.getString(R.string.conflict_action_resolve_conflict))
+                .fetchSemanticsNodes().isEmpty(),
+        )
 
         // Edit with unsaved-changes guard then save
         composeTestRule.onNodeWithText(activity.getString(R.string.task_detail_edit))

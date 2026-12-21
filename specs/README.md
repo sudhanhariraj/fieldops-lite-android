@@ -13,8 +13,8 @@ This backlog describes the product in ten independently reviewable features. It 
 | 005 | [Modern UI revamp for core screens](005-ui-screens-revamp/spec.md) | 004 | Done (Merged) | 28/28 | PR #7 (Merged) | CI Passed (Build + Unit + UI) | `feature/005-ui-screens-revamp` (`f20a315`) |
 | 006 | [Authentication and account management](006-authentication/spec.md) | 002–005 | Done (Merged) | 25/25 | PR #8 (Merged) | CI Passed (Build + Unit + UI) | `feature/006-authentication` (`d83ea3f`) |
 | 007 | [Firebase remote data](007-firebase-remote-data/spec.md) | 002, 006 | Done (Merged) | 18/18 | PR #9 (Merged) | CI Passed (Build + Unit + UI) | `feature/007-firebase-remote-data` (`96ab5c7`) |
-| 008 | [Offline synchronization engine](008-offline-sync-engine/spec.md) | 002, 006, 007 | Done (PR Open) | 21/21 | — | Pending CI (Local: Build + Lint + Spotless + 129 Unit + 49 Emulator Tests Passed) | `feature/008-offline-sync-engine` |
-| 009 | [Conflict resolution and reliability](009-conflict-resolution-reliability/spec.md) | 008 | Yet to be done (Draft) | — | — | — | Pending 008 |
+| 008 | [Offline synchronization engine](008-offline-sync-engine/spec.md) | 002, 006, 007 | Done (Merged) | 21/21 | PR #10 (Merged) | CI Passed (Build + Unit + UI) | `feature/008-offline-sync-engine` (`18cc32f`) |
+| 009 | [Conflict resolution and reliability](009-conflict-resolution-reliability/spec.md) | 008 | Done (PR Open) | 18/18 | — | Pending CI (Local: Build + Lint + Spotless + 148 Unit + 55 Emulator Tests Passed) | `feature/009-conflict-resolution-reliability` |
 | 010 | [Testing, hardening and release preparation](010-testing-hardening-release/spec.md) | 001–009 | Yet to be done (Draft) | — | — | — | Final hardening after 001–009 |
 
 > **Maintenance note:** Update this table whenever a feature moves to In Progress, passes verification, opens a PR, or merges to `main`. (CI setup PR #2 on `chore/ci-ui-tests` is also merged to `main`.)
@@ -31,6 +31,6 @@ The account ownership and anonymous local-task policy must be decided in Feature
 
 ## Backlog status
 
-- **Completed & merged**: Features `001` (PR #1), `002` (PR #3), `003` (PR #4), `004` (PR #5), `005` (PR #7), `006` (PR #8), and `007` (PR #9).
-- **In review (PR Open)**: Feature `008` (`feature/008-offline-sync-engine`) — Offline synchronization engine (`21/21` tasks; verified `129` unit + `49` emulator tests passed).
-- **Up next**: Feature `009` (Conflict resolution and offline reliability), followed by `010`.
+- **Completed & merged**: Features `001` (PR #1), `002` (PR #3), `003` (PR #4), `004` (PR #5), `005` (PR #7), `006` (PR #8), `007` (PR #9), and `008` (PR #10).
+- **In review (PR Open)**: Feature `009` (`feature/009-conflict-resolution-reliability`) — Conflict resolution and reliability (`18/18` tasks; verified `148` unit + `55` emulator tests passed).
+- **Up next**: Feature `010` (Testing, hardening and release preparation).

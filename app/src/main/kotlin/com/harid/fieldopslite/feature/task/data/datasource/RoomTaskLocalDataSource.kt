@@ -11,7 +11,6 @@ import com.harid.fieldopslite.feature.task.data.mapper.toDomain
 import com.harid.fieldopslite.feature.task.data.mapper.toEntity
 import com.harid.fieldopslite.feature.task.domain.model.OwnerScope
 import com.harid.fieldopslite.feature.task.domain.model.PendingChange
-import com.harid.fieldopslite.feature.task.domain.model.PendingChangeStatus
 import com.harid.fieldopslite.feature.task.domain.model.SyncMetadata
 import com.harid.fieldopslite.feature.task.domain.model.Task
 import kotlinx.coroutines.flow.Flow
@@ -97,10 +96,9 @@ constructor(
             )
             taskDao.updateTask(updated.toEntity())
             if (ownerScope is OwnerScope.Account) {
-                val existingPending = pendingChangeDao.findByTaskAndStatus(
+                val existingPending = pendingChangeDao.findAnyForTask(
                     ownerKey = ownerKey,
                     taskId = taskId,
-                    syncStatus = PendingChangeStatus.PENDING.name,
                 )?.toDomain()
                 val nextSeq = pendingChangeDao.getMaxSequenceNumber() + 1L
                 val action = outboxReconciler.reconcileOnUpdate(
@@ -127,27 +125,39 @@ constructor(
         database.withTransaction {
             val currentEntity = taskDao.getActiveTaskById(ownerKey, taskId) ?: return@withTransaction false
             val current = currentEntity.toDomain()
-            val tombstoned = current.copy(
+            val conflict = database.conflictSnapshotDao().getByOwnerAndTask(ownerKey, taskId)
+            val baseTaskForDelete = if (conflict != null) {
+                current.copy(revision = conflict.remoteRevision)
+            } else {
+                current
+            }
+            val tombstoned = baseTaskForDelete.copy(
                 updatedAt = deletedAt,
                 deletedAt = deletedAt,
             )
             taskDao.updateTask(tombstoned.toEntity())
+            if (conflict != null) {
+                database.conflictSnapshotDao().deleteByOwnerAndTask(ownerKey, taskId)
+            }
             if (ownerScope is OwnerScope.Account) {
-                val existingPending = pendingChangeDao.findByTaskAndStatus(
+                val existingPending = pendingChangeDao.findAnyForTask(
                     ownerKey = ownerKey,
                     taskId = taskId,
-                    syncStatus = PendingChangeStatus.PENDING.name,
                 )?.toDomain()
-                val nextSeq = pendingChangeDao.getMaxSequenceNumber() + 1L
-                val action = outboxReconciler.reconcileOnDelete(
-                    ownerScope = ownerScope,
-                    deletedTask = tombstoned,
-                    existingPending = existingPending,
-                    operationId = outboxOperationId,
-                    nextSequenceNumber = nextSeq,
-                    deletedAt = deletedAt,
-                )
-                applyOutboxAction(action)
+                if (conflict?.remoteDeletedAtEpochMs != null) {
+                    existingPending?.let { pendingChangeDao.deleteByOperationId(it.operationId) }
+                } else {
+                    val nextSeq = pendingChangeDao.getMaxSequenceNumber() + 1L
+                    val action = outboxReconciler.reconcileOnDelete(
+                        ownerScope = ownerScope,
+                        deletedTask = tombstoned,
+                        existingPending = existingPending,
+                        operationId = outboxOperationId,
+                        nextSequenceNumber = nextSeq,
+                        deletedAt = deletedAt,
+                    )
+                    applyOutboxAction(action)
+                }
             }
             true
         }

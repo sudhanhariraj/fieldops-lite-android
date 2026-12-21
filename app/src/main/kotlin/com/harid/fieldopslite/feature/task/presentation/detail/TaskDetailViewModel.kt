@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.common.AppOutcome
 import com.harid.fieldopslite.core.common.TimeProvider
+import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveConflictUseCase
+import com.harid.fieldopslite.feature.task.domain.model.OwnerScope
 import com.harid.fieldopslite.feature.task.domain.model.TaskError
 import com.harid.fieldopslite.feature.task.domain.model.TaskStatus
 import com.harid.fieldopslite.feature.task.domain.usecase.DeleteTaskUseCase
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -43,6 +46,7 @@ constructor(
     @Assisted private val navKey: TaskDetailKey,
     private val getActiveOwnerScope: GetActiveOwnerScopeUseCase,
     private val observeTaskById: ObserveTaskByIdUseCase,
+    private val observeConflict: ObserveConflictUseCase,
     private val updateTaskStatus: UpdateTaskStatusUseCase,
     private val deleteTask: DeleteTaskUseCase,
     private val timeProvider: TimeProvider,
@@ -72,8 +76,15 @@ constructor(
             .flatMapLatest {
                 combine(
                     getActiveOwnerScope().flatMapLatest { scope -> observeTaskById(scope, navKey.taskId) },
+                    getActiveOwnerScope().flatMapLatest { scope ->
+                        when (scope) {
+                            OwnerScope.DeviceLocal -> flowOf(AppOutcome.Success(null))
+                            is OwnerScope.Account -> observeConflict(scope, navKey.taskId)
+                        }
+                    },
                     actionState,
-                ) { outcome, overlay ->
+                ) { outcome, conflictOutcome, overlay ->
+                    val isConflicted = (conflictOutcome as? AppOutcome.Success)?.value != null
                     when (outcome) {
                         is AppOutcome.Success -> {
                             val today = timeProvider.now().atZone(ZoneId.systemDefault()).toLocalDate()
@@ -82,6 +93,7 @@ constructor(
                                 task.dueDate?.isBefore(today) == true
                             TaskDetailUiState.Content(
                                 task = task.toDetailUiModel(isOverdue = overdue),
+                                isConflicted = isConflicted,
                                 isUpdatingStatus = overlay.isUpdatingStatus,
                                 isDeleting = overlay.isDeleting,
                                 showDeleteConfirmation = overlay.showDeleteConfirmation,
@@ -107,7 +119,16 @@ constructor(
         when (event) {
             TaskDetailUiEvent.Retry -> retryTriggers.tryEmit(Unit)
             TaskDetailUiEvent.NavigateBackClicked -> effectChannel.trySend(TaskDetailEffect.NavigateBack)
-            TaskDetailUiEvent.EditClicked -> effectChannel.trySend(TaskDetailEffect.NavigateToEdit(navKey.taskId))
+            TaskDetailUiEvent.EditClicked -> {
+                val content = uiState.value as? TaskDetailUiState.Content
+                if (content?.isConflicted == true) {
+                    effectChannel.trySend(TaskDetailEffect.NavigateToConflict(navKey.taskId))
+                } else {
+                    effectChannel.trySend(TaskDetailEffect.NavigateToEdit(navKey.taskId))
+                }
+            }
+            TaskDetailUiEvent.ResolveConflictClicked ->
+                effectChannel.trySend(TaskDetailEffect.NavigateToConflict(navKey.taskId))
             is TaskDetailUiEvent.ChangeStatus -> handleStatusChange(event.newStatus)
             TaskDetailUiEvent.RequestDelete ->
                 actionState.update { it.copy(showDeleteConfirmation = true, actionErrorResId = null) }
