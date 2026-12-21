@@ -7,6 +7,15 @@ plugins {
     alias(libs.plugins.android.junit5)
 }
 
+if (file("google-services.json").exists()) {
+    apply(
+        plugin =
+            libs.plugins.google.services
+                .get()
+                .pluginId,
+    )
+}
+
 android {
     namespace = "com.harid.fieldopslite"
     compileSdk = 37
@@ -77,6 +86,7 @@ dependencies {
     // Firebase (via BoM, non-ktx modules)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
 
     // Architecture Components
     implementation(libs.androidx.lifecycle.runtime.compose)

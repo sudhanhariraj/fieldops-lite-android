@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
+import com.google.firebase.FirebaseApp
 import com.harid.fieldopslite.MainActivity
 import com.harid.fieldopslite.R
 import org.junit.FixMethodOrder
@@ -45,14 +46,28 @@ class MainNavigationTest {
         composeTestRule.onNodeWithText(activity.getString(R.string.nav_settings)).performClick()
         composeTestRule.onNodeWithText(activity.getString(R.string.settings_appearance_system)).assertIsDisplayed()
 
-        composeTestRule.onNodeWithText(activity.getString(R.string.settings_account_unconfigured))
+        val isFirebaseConfigured = FirebaseApp.getApps(activity).isNotEmpty()
+        val expectedAccountSummary = if (isFirebaseConfigured) {
+            activity.getString(R.string.settings_account_signed_out)
+        } else {
+            activity.getString(R.string.settings_account_unconfigured)
+        }
+
+        composeTestRule.onNodeWithText(expectedAccountSummary)
             .performScrollTo()
             .performClick()
-        composeTestRule.waitUntil(timeoutMillis = 5_000) {
-            composeTestRule.onAllNodesWithText(activity.getString(R.string.auth_unconfigured_title))
-                .fetchSemanticsNodes().isNotEmpty()
+        if (isFirebaseConfigured) {
+            composeTestRule.waitUntil(timeoutMillis = 5_000) {
+                composeTestRule.onAllNodesWithText(activity.getString(R.string.auth_mode_sign_in))
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+        } else {
+            composeTestRule.waitUntil(timeoutMillis = 5_000) {
+                composeTestRule.onAllNodesWithText(activity.getString(R.string.auth_unconfigured_title))
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeTestRule.onNodeWithText(activity.getString(R.string.auth_unconfigured_title)).assertIsDisplayed()
         }
-        composeTestRule.onNodeWithText(activity.getString(R.string.auth_unconfigured_title)).assertIsDisplayed()
 
         // Switch between Sign in and Register modes cleanly
         composeTestRule.onNodeWithText(activity.getString(R.string.auth_mode_register))
