@@ -7,6 +7,15 @@ plugins {
     alias(libs.plugins.android.junit5)
 }
 
+if (file("google-services.json").exists()) {
+    apply(
+        plugin =
+            libs.plugins.google.services
+                .get()
+                .pluginId,
+    )
+}
+
 android {
     namespace = "com.harid.fieldopslite"
     compileSdk = 37

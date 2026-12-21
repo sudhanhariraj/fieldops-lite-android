@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.android.junit5) apply false
     alias(libs.plugins.spotless)
+    alias(libs.plugins.google.services) apply false
 }
 
 spotless {

@@ -3,6 +3,7 @@ package com.harid.fieldopslite.feature.task.data.remote
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.harid.fieldopslite.core.common.AppOutcome
@@ -18,7 +19,6 @@ import com.harid.fieldopslite.feature.task.domain.validation.RemoteTaskValidator
 import com.harid.fieldopslite.feature.task.domain.validation.TaskValidator
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,12 +48,18 @@ class FirestoreTaskRemoteDataSourceSmokeTest {
     )
 
     @Test
-    fun fr011_sc005_missingGoogleServices_returnsFirebaseNotConfiguredSafely() = runBlocking {
+    fun fr011_sc005_remoteDataSourceMatchesFirebaseConfigurationSafely() = runBlocking {
         val now = Instant.parse("2026-12-21T10:00:00Z")
-        assertFalse(repository.isConfigured)
+        val hasFirebaseApp = FirebaseApp.getApps(context).isNotEmpty()
+        val expectedError = if (hasFirebaseApp) {
+            RemoteTaskError.Unauthenticated
+        } else {
+            RemoteTaskError.FirebaseNotConfigured
+        }
+        assertEquals(hasFirebaseApp, repository.isConfigured)
 
         assertEquals(
-            AppOutcome.Failure(RemoteTaskError.FirebaseNotConfigured),
+            AppOutcome.Failure(expectedError),
             repository.createTask(
                 RemoteCreateTaskRequest(
                     ownerId = "uid-1",
@@ -66,11 +72,11 @@ class FirestoreTaskRemoteDataSourceSmokeTest {
             ),
         )
         assertEquals(
-            AppOutcome.Failure(RemoteTaskError.FirebaseNotConfigured),
+            AppOutcome.Failure(expectedError),
             repository.getTask("uid-1", "task-1"),
         )
         assertEquals(
-            AppOutcome.Failure(RemoteTaskError.FirebaseNotConfigured),
+            AppOutcome.Failure(expectedError),
             repository.updateTask(
                 RemoteUpdateTaskRequest(
                     ownerId = "uid-1",
@@ -83,7 +89,7 @@ class FirestoreTaskRemoteDataSourceSmokeTest {
             ),
         )
         assertEquals(
-            AppOutcome.Failure(RemoteTaskError.FirebaseNotConfigured),
+            AppOutcome.Failure(expectedError),
             repository.deleteTask(
                 RemoteDeleteTaskRequest(
                     ownerId = "uid-1",
@@ -95,11 +101,11 @@ class FirestoreTaskRemoteDataSourceSmokeTest {
             ),
         )
         assertEquals(
-            AppOutcome.Failure(RemoteTaskError.FirebaseNotConfigured),
+            AppOutcome.Failure(expectedError),
             repository.fetchChanges("uid-1", cursor = null),
         )
         assertEquals(
-            AppOutcome.Failure(RemoteTaskError.FirebaseNotConfigured),
+            AppOutcome.Failure(expectedError),
             repository.fetchAllTasks("uid-1"),
         )
     }
