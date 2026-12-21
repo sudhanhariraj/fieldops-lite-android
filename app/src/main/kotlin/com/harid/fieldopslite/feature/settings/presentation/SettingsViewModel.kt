@@ -10,6 +10,9 @@ import com.harid.fieldopslite.feature.auth.domain.usecase.ObserveAuthSessionUseC
 import com.harid.fieldopslite.feature.settings.domain.model.AppInfo
 import com.harid.fieldopslite.feature.settings.domain.model.SettingsError
 import com.harid.fieldopslite.feature.settings.domain.usecase.GetAppInfoUseCase
+import com.harid.fieldopslite.feature.sync.domain.model.SyncStateSummary
+import com.harid.fieldopslite.feature.sync.domain.model.SyncStatus
+import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveSyncSummaryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +24,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** State holder for the Settings screen (`US4`, `FR-009`). */
+/** State holder for the Settings screen (`US4`, `FR-008`, `FR-009`). */
 @HiltViewModel
 class SettingsViewModel
 @Inject
@@ -29,6 +32,7 @@ constructor(
     private val getAppInfo: GetAppInfoUseCase,
     private val observeAuthSession: ObserveAuthSessionUseCase,
     private val getAuthConfigurationStatus: GetAuthConfigurationStatusUseCase,
+    private val observeSyncSummary: ObserveSyncSummaryUseCase,
 ) : ViewModel() {
     private val appInfoOutcome = MutableStateFlow<AppOutcome<AppInfo, SettingsError>?>(null)
 
@@ -40,7 +44,7 @@ constructor(
 
     init {
         viewModelScope.launch {
-            combine(appInfoOutcome, observeAuthSession()) { outcome, session ->
+            combine(appInfoOutcome, observeAuthSession(), observeSyncSummary()) { outcome, session, syncSummary ->
                 when (outcome) {
                     null -> SettingsUiState.Loading
                     is AppOutcome.Failure -> SettingsUiState.Error(R.string.settings_error_message)
@@ -48,7 +52,7 @@ constructor(
                         appInfo = outcome.value,
                         appearanceSummaryResId = R.string.settings_appearance_system,
                         accountStatus = mapAccountStatus(session),
-                        syncPlaceholderAvailable = false,
+                        syncStatus = mapSyncStatus(syncSummary),
                     )
                 }
             }.collect { nextState ->
@@ -63,8 +67,9 @@ constructor(
             SettingsUiEvent.Retry -> loadSettings()
             SettingsUiEvent.OpenAccount ->
                 effectChannel.trySend(SettingsEffect.NavigateToAccount)
-            SettingsUiEvent.OpenSyncStatusPlaceholder ->
-                effectChannel.trySend(SettingsEffect.NavigateToSyncStatusPlaceholder)
+
+            SettingsUiEvent.OpenSyncStatus ->
+                effectChannel.trySend(SettingsEffect.NavigateToSyncStatus)
         }
     }
 
@@ -85,5 +90,15 @@ constructor(
         } else {
             AccountStatusUi.Unconfigured
         }
+    }
+
+    private fun mapSyncStatus(summary: SyncStateSummary): SyncStatusUi = when {
+        !summary.isFirebaseConfigured -> SyncStatusUi.Unconfigured
+        summary.status == SyncStatus.LOCAL_ONLY -> SyncStatusUi.LocalOnly
+        summary.status == SyncStatus.SYNCING -> SyncStatusUi.Syncing
+        summary.status == SyncStatus.CONFLICTED -> SyncStatusUi.Conflicted(summary.conflictedCount)
+        summary.status == SyncStatus.FAILED -> SyncStatusUi.Failed
+        summary.status == SyncStatus.PENDING -> SyncStatusUi.Pending(summary.pendingCount)
+        else -> SyncStatusUi.Synced
     }
 }

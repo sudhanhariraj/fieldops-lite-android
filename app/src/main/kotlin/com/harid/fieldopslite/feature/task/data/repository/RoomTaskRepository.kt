@@ -10,6 +10,7 @@ import com.harid.fieldopslite.feature.task.domain.model.Task
 import com.harid.fieldopslite.feature.task.domain.model.TaskError
 import com.harid.fieldopslite.feature.task.domain.model.TaskQuery
 import com.harid.fieldopslite.feature.task.domain.query.TaskQueryEvaluator
+import com.harid.fieldopslite.feature.task.domain.repository.SyncScheduleTrigger
 import com.harid.fieldopslite.feature.task.domain.repository.TaskRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -26,6 +27,7 @@ constructor(
     private val idGenerator: IdGenerator,
     private val queryEvaluator: TaskQueryEvaluator,
     private val dispatcherProvider: DispatcherProvider,
+    private val syncScheduleTrigger: SyncScheduleTrigger = SyncScheduleTrigger { },
 ) : TaskRepository {
     override fun observeTasks(
         ownerScope: OwnerScope,
@@ -79,6 +81,7 @@ constructor(
             task = task,
             outboxOperationId = idGenerator.newId(),
         )
+        scheduleIfAccount(ownerScope)
         AppOutcome.Success(persisted)
     }
 
@@ -96,6 +99,7 @@ constructor(
             transform = transform,
         )
         if (updated != null) {
+            scheduleIfAccount(ownerScope)
             AppOutcome.Success(updated)
         } else {
             AppOutcome.Failure(TaskError.NotFound(taskId))
@@ -114,9 +118,16 @@ constructor(
             outboxOperationId = idGenerator.newId(),
         )
         if (deleted) {
+            scheduleIfAccount(ownerScope)
             AppOutcome.Success(Unit)
         } else {
             AppOutcome.Failure(TaskError.NotFound(taskId))
+        }
+    }
+
+    private fun scheduleIfAccount(ownerScope: OwnerScope) {
+        if (ownerScope is OwnerScope.Account) {
+            syncScheduleTrigger.scheduleSyncForAccount(ownerScope)
         }
     }
 

@@ -5,14 +5,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
-import com.harid.fieldopslite.feature.home.domain.FoundationDestination
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -22,45 +20,17 @@ class PlaceholderScreensTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun syncStatusPlaceholder_FR009_US4_displaysDedicatedContentAndBackAction() {
-        val activity = composeTestRule.activity
-        val events = mutableListOf<PlaceholderDestinationUiEvent>()
-
-        composeTestRule.setContent {
-            FieldOpsLiteTheme {
-                SyncStatusPlaceholderScreen(
-                    uiState = PlaceholderDestinationUiState.Content(FoundationDestination.SYNC_STATUS),
-                    onEvent = events::add,
-                )
-            }
-        }
-
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_sync_status_title)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(activity.getString(R.string.placeholder_status_badge)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_sync_status_description))
-            .assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription(activity.getString(R.string.cd_navigate_back)).performClick()
-        composeTestRule.onNodeWithText(activity.getString(R.string.action_return_home)).performClick()
-
-        assertEquals(
-            listOf(
-                PlaceholderDestinationUiEvent.NavigateBack,
-                PlaceholderDestinationUiEvent.ReturnToHome,
-            ),
-            events,
-        )
-    }
-
-    @Test
     fun unavailableState_FR005_offersTryAgainAndReturnToDashboard() {
         val activity = composeTestRule.activity
-        val events = mutableListOf<PlaceholderDestinationUiEvent>()
+        var retries = 0
+        var returnedHome = 0
 
         composeTestRule.setContent {
             FieldOpsLiteTheme {
-                SyncStatusPlaceholderScreen(
-                    uiState = PlaceholderDestinationUiState.Unavailable(R.string.destination_unavailable_message),
-                    onEvent = events::add,
+                UnavailableDestinationScreen(
+                    onNavigateBack = {},
+                    onRetry = { retries++ },
+                    onReturnToHome = { returnedHome++ },
                 )
             }
         }
@@ -70,13 +40,8 @@ class PlaceholderScreensTest {
         composeTestRule.onNodeWithText(activity.getString(R.string.action_try_again)).performClick()
         composeTestRule.onNodeWithText(activity.getString(R.string.action_return_home)).performClick()
 
-        assertEquals(
-            listOf(
-                PlaceholderDestinationUiEvent.Retry,
-                PlaceholderDestinationUiEvent.ReturnToHome,
-            ),
-            events,
-        )
+        assertEquals(1, retries)
+        assertEquals(1, returnedHome)
     }
 
     @Test

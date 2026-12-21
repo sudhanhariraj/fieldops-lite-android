@@ -3,6 +3,10 @@ package com.harid.fieldopslite.feature.task.presentation.dashboard
 import app.cash.turbine.test
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.dispatchers.MainDispatcherExtension
+import com.harid.fieldopslite.feature.sync.domain.FakeSyncRepository
+import com.harid.fieldopslite.feature.sync.domain.model.SyncStateSummary
+import com.harid.fieldopslite.feature.sync.domain.model.SyncStatus
+import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveSyncSummaryUseCase
 import com.harid.fieldopslite.feature.task.domain.FakeTaskRepository
 import com.harid.fieldopslite.feature.task.domain.FakeTimeProvider
 import com.harid.fieldopslite.feature.task.domain.model.OwnerScope
@@ -36,6 +40,7 @@ class DashboardViewModelTest {
     val mainDispatcherExtension = MainDispatcherExtension()
 
     private val repository = FakeTaskRepository()
+    private val syncRepository = FakeSyncRepository()
     private val validator = TaskValidator()
     private val timeProvider = FakeTimeProvider(Instant.parse("2026-12-18T12:00:00Z"))
     private val ownerScopeProvider = object : OwnerScopeProvider {
@@ -52,7 +57,28 @@ class DashboardViewModelTest {
             timeProvider = timeProvider,
         ),
         updateTaskStatus = UpdateTaskStatusUseCase(repository, validator, timeProvider),
+        observeSyncSummary = ObserveSyncSummaryUseCase(syncRepository),
     )
+
+    @Test
+    fun `FR-008 US3 syncBadge reflects live sync status transitions`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.syncBadge.test {
+            assertEquals(DashboardSyncBadgeUi.OfflineReady, awaitItem())
+            syncRepository.summaryFlow.value = SyncStateSummary(
+                ownerScope = OwnerScope.Account("uid-1"),
+                status = SyncStatus.PENDING,
+                pendingCount = 2,
+                conflictedCount = 0,
+                lastSuccessfulSyncAt = null,
+                lastError = null,
+                isSyncInProgress = false,
+                isFirebaseConfigured = true,
+            )
+            assertEquals(DashboardSyncBadgeUi.Pending(2), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
     @Test
     fun `FR-001 FR-005 US1 emits Empty when zero tasks exist`() = runTest {

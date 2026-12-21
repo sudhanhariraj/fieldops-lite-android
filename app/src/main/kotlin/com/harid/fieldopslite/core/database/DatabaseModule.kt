@@ -2,6 +2,7 @@ package com.harid.fieldopslite.core.database
 
 import android.content.Context
 import androidx.room.Room
+import com.harid.fieldopslite.feature.sync.data.local.dao.ConflictSnapshotDao
 import com.harid.fieldopslite.feature.task.data.local.dao.PendingChangeDao
 import com.harid.fieldopslite.feature.task.data.local.dao.SyncMetadataDao
 import com.harid.fieldopslite.feature.task.data.local.dao.TaskDao
@@ -26,7 +27,9 @@ object DatabaseModule {
         context,
         FieldOpsDatabase::class.java,
         DATABASE_NAME,
-    ).build()
+    )
+        .addMigrations(DatabaseMigrations.MIGRATION_1_2)
+        .build()
 
     @Provides
     fun provideTaskDao(database: FieldOpsDatabase): TaskDao = database.taskDao()
@@ -36,4 +39,7 @@ object DatabaseModule {
 
     @Provides
     fun provideSyncMetadataDao(database: FieldOpsDatabase): SyncMetadataDao = database.syncMetadataDao()
+
+    @Provides
+    fun provideConflictSnapshotDao(database: FieldOpsDatabase): ConflictSnapshotDao = database.conflictSnapshotDao()
 }

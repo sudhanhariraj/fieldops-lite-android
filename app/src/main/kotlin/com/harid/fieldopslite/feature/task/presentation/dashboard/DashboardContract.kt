@@ -26,6 +26,21 @@ fun DashboardSummary.toUiModel(): DashboardSummaryUiModel = DashboardSummaryUiMo
     overdueCount = overdueCount,
 )
 
+@Immutable
+sealed interface DashboardSyncBadgeUi {
+    data object OfflineReady : DashboardSyncBadgeUi
+
+    data object Synced : DashboardSyncBadgeUi
+
+    data class Pending(val count: Int) : DashboardSyncBadgeUi
+
+    data object Syncing : DashboardSyncBadgeUi
+
+    data object Failed : DashboardSyncBadgeUi
+
+    data class Conflicted(val count: Int) : DashboardSyncBadgeUi
+}
+
 sealed interface DashboardUiState {
     data object Loading : DashboardUiState
 

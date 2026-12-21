@@ -34,7 +34,7 @@ class SettingsScreenTest {
                         appInfo = AppInfo(appName = "FieldOps Lite", versionName = "1.0", versionCode = 1L),
                         appearanceSummaryResId = R.string.settings_appearance_system,
                         accountStatus = AccountStatusUi.SignedIn("worker@fieldops.com"),
-                        syncPlaceholderAvailable = false,
+                        syncStatus = SyncStatusUi.Pending(2),
                     ),
                     onEvent = events::add,
                 )
@@ -42,7 +42,7 @@ class SettingsScreenTest {
         }
 
         composeTestRule.onNodeWithText(activity.getString(R.string.settings_appearance_system)).assertIsDisplayed()
-        composeTestRule.onAllNodesWithText(activity.getString(R.string.settings_unavailable_badge))
+        composeTestRule.onAllNodesWithText(activity.getString(R.string.sync_status_pending_badge))
             .assertCountEquals(1)
         composeTestRule.onNodeWithText(activity.getString(R.string.settings_account_signed_in_badge))
             .performScrollTo()
@@ -51,7 +51,7 @@ class SettingsScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
-        composeTestRule.onNodeWithText(activity.getString(R.string.settings_sync_unavailable))
+        composeTestRule.onNodeWithText(activity.getString(R.string.settings_sync_pending, 2))
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
@@ -63,7 +63,7 @@ class SettingsScreenTest {
         assertEquals(
             listOf(
                 SettingsUiEvent.OpenAccount,
-                SettingsUiEvent.OpenSyncStatusPlaceholder,
+                SettingsUiEvent.OpenSyncStatus,
             ),
             events,
         )

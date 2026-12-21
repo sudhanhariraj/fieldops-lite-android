@@ -27,11 +27,38 @@ interface PendingChangeDao {
         syncStatus: String,
     ): PendingChangeEntity?
 
+    @Query(
+        """
+        SELECT * FROM pending_changes
+        WHERE owner_key = :ownerKey AND task_id = :taskId
+        ORDER BY sequence_number DESC
+        LIMIT 1
+        """,
+    )
+    suspend fun findAnyForTask(
+        ownerKey: String,
+        taskId: String,
+    ): PendingChangeEntity?
+
     @Query("SELECT COALESCE(MAX(sequence_number), 0) FROM pending_changes")
     suspend fun getMaxSequenceNumber(): Long
 
     @Upsert
     suspend fun upsert(entity: PendingChangeEntity)
+
+    @Query(
+        """
+        UPDATE pending_changes
+        SET sync_status = :syncStatus, attempt_count = :attemptCount, updated_at_epoch_ms = :updatedAtEpochMs
+        WHERE operation_id = :operationId
+        """,
+    )
+    suspend fun updateStatusAndAttempts(
+        operationId: String,
+        syncStatus: String,
+        attemptCount: Int,
+        updatedAtEpochMs: Long,
+    )
 
     @Query("DELETE FROM pending_changes WHERE operation_id = :operationId")
     suspend fun deleteByOperationId(operationId: String)
