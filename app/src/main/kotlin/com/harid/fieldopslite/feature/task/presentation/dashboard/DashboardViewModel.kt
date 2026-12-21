@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.common.AppOutcome
+import com.harid.fieldopslite.feature.sync.domain.model.SyncStateSummary
+import com.harid.fieldopslite.feature.sync.domain.model.SyncStatus
+import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveSyncSummaryUseCase
 import com.harid.fieldopslite.feature.task.domain.model.TaskStatus
 import com.harid.fieldopslite.feature.task.domain.usecase.GetActiveOwnerScopeUseCase
 import com.harid.fieldopslite.feature.task.domain.usecase.ObserveDashboardSummaryUseCase
@@ -33,11 +36,21 @@ constructor(
     private val getActiveOwnerScope: GetActiveOwnerScopeUseCase,
     private val observeDashboardSummary: ObserveDashboardSummaryUseCase,
     private val updateTaskStatus: UpdateTaskStatusUseCase,
+    observeSyncSummary: ObserveSyncSummaryUseCase,
 ) : ViewModel() {
     private val retryTriggers = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val effectChannel = Channel<DashboardEffect>(Channel.BUFFERED)
 
     val effects: Flow<DashboardEffect> = effectChannel.receiveAsFlow()
+
+    val syncBadge: StateFlow<DashboardSyncBadgeUi> =
+        observeSyncSummary()
+            .map(::mapSyncBadge)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = DashboardSyncBadgeUi.OfflineReady,
+            )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<DashboardUiState> =
@@ -79,6 +92,16 @@ constructor(
                 effectChannel.trySend(DashboardEffect.NavigateToTaskDetail(event.taskId))
             is DashboardUiEvent.ChangeTaskStatus -> handleStatusChange(event.taskId, event.newStatus)
         }
+    }
+
+    private fun mapSyncBadge(summary: SyncStateSummary): DashboardSyncBadgeUi = when {
+        !summary.isFirebaseConfigured -> DashboardSyncBadgeUi.OfflineReady
+        summary.status == SyncStatus.LOCAL_ONLY -> DashboardSyncBadgeUi.OfflineReady
+        summary.status == SyncStatus.SYNCING -> DashboardSyncBadgeUi.Syncing
+        summary.status == SyncStatus.CONFLICTED -> DashboardSyncBadgeUi.Conflicted(summary.conflictedCount)
+        summary.status == SyncStatus.FAILED -> DashboardSyncBadgeUi.Failed
+        summary.status == SyncStatus.PENDING -> DashboardSyncBadgeUi.Pending(summary.pendingCount)
+        else -> DashboardSyncBadgeUi.Synced
     }
 
     private fun handleStatusChange(

@@ -16,4 +16,8 @@ data class SyncMetadataEntity(
     val remoteCursor: String?,
     @ColumnInfo(name = "updated_at_epoch_ms")
     val updatedAtEpochMs: Long,
+    @ColumnInfo(name = "last_sync_status", defaultValue = "IDLE")
+    val lastSyncStatus: String = "IDLE",
+    @ColumnInfo(name = "last_sync_error")
+    val lastSyncError: String? = null,
 )

@@ -19,9 +19,9 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.serialization.NavKeySerializer
 import androidx.navigation3.ui.NavDisplay
 import com.harid.fieldopslite.feature.auth.presentation.AccountRoute
-import com.harid.fieldopslite.feature.home.presentation.SyncStatusPlaceholderRoute
 import com.harid.fieldopslite.feature.home.presentation.UnavailableDestinationScreen
 import com.harid.fieldopslite.feature.settings.presentation.SettingsRoute
+import com.harid.fieldopslite.feature.sync.presentation.SyncStatusRoute
 import com.harid.fieldopslite.feature.task.presentation.dashboard.DashboardRoute
 import com.harid.fieldopslite.feature.task.presentation.detail.TaskDetailRoute
 import com.harid.fieldopslite.feature.task.presentation.form.TaskFormRoute
@@ -104,7 +104,7 @@ fun MainNavigation(
         entry<SettingsKey> {
             SettingsRoute(
                 onNavigateToAccount = { navigator.navigateTo(AccountKey) },
-                onNavigateToSyncStatusPlaceholder = { navigator.navigateTo(SyncStatusPlaceholderKey) },
+                onNavigateToSyncStatus = { navigator.navigateTo(SyncStatusKey) },
             )
         }
         entry<TaskDetailKey> { key ->
@@ -125,10 +125,9 @@ fun MainNavigation(
                 onNavigateBack = { navigator.navigateBack() },
             )
         }
-        entry<SyncStatusPlaceholderKey> {
-            SyncStatusPlaceholderRoute(
+        entry<SyncStatusKey> {
+            SyncStatusRoute(
                 onNavigateBack = { navigator.navigateBack() },
-                onReturnToHome = { navigator.returnToDashboard() },
             )
         }
     }

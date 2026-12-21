@@ -38,6 +38,7 @@ import com.harid.fieldopslite.core.designsystem.component.FieldOpsSectionCard
 import com.harid.fieldopslite.core.designsystem.component.FieldOpsTopAppBar
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsDimens
 import com.harid.fieldopslite.core.designsystem.theme.FieldOpsLiteTheme
+import com.harid.fieldopslite.core.designsystem.theme.FieldOpsTheme
 import com.harid.fieldopslite.feature.settings.domain.model.AppInfo
 import com.harid.fieldopslite.feature.task.presentation.components.CenteredStatusMessage
 import com.harid.fieldopslite.feature.task.presentation.components.LoadingStateContent
@@ -46,17 +47,17 @@ import com.harid.fieldopslite.feature.task.presentation.components.LoadingStateC
 @Composable
 fun SettingsRoute(
     onNavigateToAccount: () -> Unit,
-    onNavigateToSyncStatusPlaceholder: () -> Unit,
+    onNavigateToSyncStatus: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(viewModel, onNavigateToAccount, onNavigateToSyncStatusPlaceholder) {
+    LaunchedEffect(viewModel, onNavigateToAccount, onNavigateToSyncStatus) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 SettingsEffect.NavigateToAccount -> onNavigateToAccount()
-                SettingsEffect.NavigateToSyncStatusPlaceholder -> onNavigateToSyncStatusPlaceholder()
+                SettingsEffect.NavigateToSyncStatus -> onNavigateToSyncStatus()
             }
         }
     }
@@ -148,11 +149,9 @@ private fun SettingsContent(
             )
 
             SettingsSectionTitle(title = stringResource(R.string.settings_sync_heading))
-            SettingsPlaceholderCard(
-                title = stringResource(R.string.destination_sync_status_title),
-                summary = stringResource(R.string.settings_sync_unavailable),
-                iconResId = R.drawable.ic_sync,
-                onClick = { onEvent(SettingsUiEvent.OpenSyncStatusPlaceholder) },
+            SettingsSyncCard(
+                status = state.syncStatus,
+                onClick = { onEvent(SettingsUiEvent.OpenSyncStatus) },
             )
 
             SettingsSectionTitle(title = stringResource(R.string.settings_about_heading))
@@ -334,12 +333,64 @@ private fun SettingsAccountCard(
 }
 
 @Composable
-private fun SettingsPlaceholderCard(
-    title: String,
-    summary: String,
-    @DrawableRes iconResId: Int,
+private fun SettingsSyncCard(
+    status: SyncStatusUi,
     onClick: () -> Unit,
 ) {
+    val (badgeResId, badgeContainerColor, badgeContentColor) = when (status) {
+        SyncStatusUi.LocalOnly -> Triple(
+            R.string.sync_status_local_only_badge,
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        SyncStatusUi.Unconfigured -> Triple(
+            R.string.settings_unavailable_badge,
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        SyncStatusUi.Synced -> Triple(
+            R.string.sync_status_synced_badge,
+            FieldOpsTheme.colors.completedContainer,
+            FieldOpsTheme.colors.onCompletedContainer,
+        )
+
+        is SyncStatusUi.Pending -> Triple(
+            R.string.sync_status_pending_badge,
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+
+        SyncStatusUi.Syncing -> Triple(
+            R.string.sync_status_syncing_badge,
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+
+        SyncStatusUi.Failed -> Triple(
+            R.string.sync_status_failed_badge,
+            MaterialTheme.colorScheme.errorContainer,
+            MaterialTheme.colorScheme.onErrorContainer,
+        )
+
+        is SyncStatusUi.Conflicted -> Triple(
+            R.string.sync_status_conflicted_badge,
+            FieldOpsTheme.colors.overdueContainer,
+            FieldOpsTheme.colors.onOverdueContainer,
+        )
+    }
+
+    val summary = when (status) {
+        SyncStatusUi.LocalOnly -> stringResource(R.string.settings_sync_local_only)
+        SyncStatusUi.Unconfigured -> stringResource(R.string.settings_sync_unavailable)
+        SyncStatusUi.Synced -> stringResource(R.string.settings_sync_synced)
+        is SyncStatusUi.Pending -> stringResource(R.string.settings_sync_pending, status.count)
+        SyncStatusUi.Syncing -> stringResource(R.string.settings_sync_syncing)
+        SyncStatusUi.Failed -> stringResource(R.string.settings_sync_failed)
+        is SyncStatusUi.Conflicted -> stringResource(R.string.settings_sync_conflicted, status.count)
+    }
+
     FieldOpsSectionCard(
         modifier = Modifier
             .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget)
@@ -352,7 +403,7 @@ private fun SettingsPlaceholderCard(
             horizontalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingMd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SettingsTonalIconBadge(iconResId = iconResId)
+            SettingsTonalIconBadge(iconResId = R.drawable.ic_sync)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingXs),
@@ -362,16 +413,16 @@ private fun SettingsPlaceholderCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = title,
+                        text = stringResource(R.string.destination_sync_status_title),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Surface(
                         shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = badgeContainerColor,
+                        contentColor = badgeContentColor,
                     ) {
                         Text(
-                            text = stringResource(R.string.settings_unavailable_badge),
+                            text = stringResource(badgeResId),
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(
                                 horizontal = FieldOpsDimens.SpacingSm,

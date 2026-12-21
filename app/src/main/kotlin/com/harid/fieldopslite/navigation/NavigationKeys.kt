@@ -27,6 +27,6 @@ data class TaskFormKey(val taskId: String? = null) : NavKey
 @Serializable
 data object AccountKey : NavKey
 
-/** Placeholder Navigation 3 route key for Sync Status (hosted from Settings). */
+/** Navigation 3 route key for Synchronization Status (hosted from Settings). */
 @Serializable
-data object SyncStatusPlaceholderKey : NavKey
+data object SyncStatusKey : NavKey

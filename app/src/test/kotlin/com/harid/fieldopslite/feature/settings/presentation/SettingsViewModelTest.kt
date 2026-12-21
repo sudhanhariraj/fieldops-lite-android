@@ -13,11 +13,15 @@ import com.harid.fieldopslite.feature.settings.domain.model.AppInfo
 import com.harid.fieldopslite.feature.settings.domain.model.SettingsError
 import com.harid.fieldopslite.feature.settings.domain.repository.AppInfoRepository
 import com.harid.fieldopslite.feature.settings.domain.usecase.GetAppInfoUseCase
+import com.harid.fieldopslite.feature.sync.domain.FakeSyncRepository
+import com.harid.fieldopslite.feature.sync.domain.model.SyncStateSummary
+import com.harid.fieldopslite.feature.sync.domain.model.SyncStatus
+import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveSyncSummaryUseCase
+import com.harid.fieldopslite.feature.task.domain.model.OwnerScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 
@@ -28,6 +32,7 @@ class SettingsViewModelTest {
     val mainDispatcherExtension = MainDispatcherExtension()
 
     private val authRepository = FakeAuthRepository()
+    private val syncRepository = FakeSyncRepository()
 
     private class FakeAppInfoRepository : AppInfoRepository {
         var outcome: AppOutcome<AppInfo, SettingsError> = AppOutcome.Success(
@@ -41,6 +46,7 @@ class SettingsViewModelTest {
         getAppInfo = GetAppInfoUseCase(appInfoRepo),
         observeAuthSession = ObserveAuthSessionUseCase(authRepository),
         getAuthConfigurationStatus = GetAuthConfigurationStatusUseCase(authRepository),
+        observeSyncSummary = ObserveSyncSummaryUseCase(syncRepository),
     )
 
     @Test
@@ -63,14 +69,25 @@ class SettingsViewModelTest {
             val content = expectMostRecentItem() as SettingsUiState.Content
             assertEquals("FieldOps Lite", content.appInfo.appName)
             assertEquals(AccountStatusUi.SignedOutLocal, content.accountStatus)
-            assertFalse(content.syncPlaceholderAvailable)
+            assertEquals(SyncStatusUi.LocalOnly, content.syncStatus)
 
             authRepository.setSession(
                 AuthSession.Authenticated(AccountIdentity("uid-1", "worker@fieldops.com")),
             )
+            syncRepository.summaryFlow.value = SyncStateSummary(
+                ownerScope = OwnerScope.Account("uid-1"),
+                status = SyncStatus.PENDING,
+                pendingCount = 2,
+                conflictedCount = 0,
+                lastSuccessfulSyncAt = null,
+                lastError = null,
+                isSyncInProgress = false,
+                isFirebaseConfigured = true,
+            )
             advanceUntilIdle()
             val signedInContent = expectMostRecentItem() as SettingsUiState.Content
             assertEquals(AccountStatusUi.SignedIn("worker@fieldops.com"), signedInContent.accountStatus)
+            assertEquals(SyncStatusUi.Pending(2), signedInContent.syncStatus)
 
             authRepository.setSession(AuthSession.SessionExpired("worker@fieldops.com"))
             advanceUntilIdle()
@@ -99,8 +116,8 @@ class SettingsViewModelTest {
             viewModel.onEvent(SettingsUiEvent.OpenAccount)
             assertEquals(SettingsEffect.NavigateToAccount, awaitItem())
 
-            viewModel.onEvent(SettingsUiEvent.OpenSyncStatusPlaceholder)
-            assertEquals(SettingsEffect.NavigateToSyncStatusPlaceholder, awaitItem())
+            viewModel.onEvent(SettingsUiEvent.OpenSyncStatus)
+            assertEquals(SettingsEffect.NavigateToSyncStatus, awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }

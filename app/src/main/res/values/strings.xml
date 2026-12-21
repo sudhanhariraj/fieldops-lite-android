@@ -209,4 +209,50 @@
     <string name="cd_status_toggle_in_progress">Mark task status from In progress</string>
     <string name="cd_status_toggle_completed">Toggle completed task status</string>
     <string name="badge_offline_ready">Offline ready</string>
+
+    <!-- Synchronization & Sync Status -->
+    <string name="sync_screen_title">Sync status</string>
+    <string name="sync_status_local_only_badge">Local only</string>
+    <string name="sync_status_synced_badge">Synced</string>
+    <string name="sync_status_pending_badge">Pending</string>
+    <string name="sync_status_syncing_badge">Syncing</string>
+    <string name="sync_status_failed_badge">Sync failed</string>
+    <string name="sync_status_conflicted_badge">Conflicted</string>
+    <string name="sync_status_local_only_title">Local device mode</string>
+    <string name="sync_status_local_only_message">Sign in from Account to synchronize tasks across devices. Local device tasks remain offline-only and never sync automatically.</string>
+    <string name="sync_status_unconfigured_message">Firebase synchronization is not configured in this build. Local tasks continue working offline.</string>
+    <string name="sync_status_synced_summary">All account tasks are up to date.</string>
+    <string name="sync_status_pending_summary" tools:ignore="PluralsCandidate">%1$d pending changes waiting to synchronize.</string>
+    <string name="sync_status_syncing_summary">Synchronizing your account tasks…</string>
+    <string name="sync_status_failed_summary">Synchronization paused after an error. Pending work remains safe for retry.</string>
+    <string name="sync_status_conflicted_summary" tools:ignore="PluralsCandidate">%1$d task conflicts detected. Both local and remote versions are preserved safely.</string>
+    <string name="sync_pending_count_label">Pending changes</string>
+    <string name="sync_conflicted_count_label">Conflicted tasks</string>
+    <string name="sync_last_success_label">Last successful sync</string>
+    <string name="sync_last_success_never">Never synced yet</string>
+    <string name="sync_action_sync_now">Sync now</string>
+    <string name="sync_action_syncing">Syncing…</string>
+    <string name="sync_best_effort_note">Background synchronization runs automatically on a suitable network connection on a best-effort basis and is never promised immediately.</string>
+    <string name="sync_completed_message">Synchronization completed.</string>
+    <string name="sync_nothing_to_sync_message">Everything is already up to date.</string>
+    <string name="sync_partial_failure_message">Some changes synchronized, while failed items remain pending for retry.</string>
+    <string name="sync_stopped_account_changed_message">Synchronization stopped safely because the active account changed.</string>
+    <string name="sync_error_not_configured">Firebase synchronization is not configured in this build.</string>
+    <string name="sync_error_unauthenticated">Sign in to an account to synchronize tasks.</string>
+    <string name="sync_error_session_expired">Your session expired. Sign in again to resume synchronization.</string>
+    <string name="sync_error_network_unavailable">No network connection. Pending changes remain saved offline for retry.</string>
+    <string name="sync_error_service_unavailable">Remote service is temporarily unavailable. Synchronization will retry automatically.</string>
+    <string name="sync_error_rate_limited">Too many sync requests right now. Synchronization will retry with backoff.</string>
+    <string name="sync_error_permission_denied">Permission denied for the active account workspace.</string>
+    <string name="sync_error_invalid_remote_data">Some remote task data was invalid and could not be applied safely.</string>
+    <string name="sync_error_storage_failure">A local storage error interrupted synchronization.</string>
+    <string name="sync_error_unknown">Synchronization could not finish right now. Pending changes remain safe.</string>
+    <string name="settings_sync_synced">All changes synced</string>
+    <string name="settings_sync_pending" tools:ignore="PluralsCandidate">%1$d pending · Best-effort background sync</string>
+    <string name="settings_sync_syncing">Synchronizing now…</string>
+    <string name="settings_sync_failed">Sync failed · Tap to retry</string>
+    <string name="settings_sync_conflicted" tools:ignore="PluralsCandidate">%1$d conflicts preserved · Tap for details</string>
+    <string name="settings_sync_local_only">Local only · Sign in to sync</string>
+    <string name="dashboard_badge_pending" tools:ignore="PluralsCandidate">%1$d pending</string>
+    <string name="dashboard_badge_conflicted" tools:ignore="PluralsCandidate">%1$d conflicts</string>
 </resources>

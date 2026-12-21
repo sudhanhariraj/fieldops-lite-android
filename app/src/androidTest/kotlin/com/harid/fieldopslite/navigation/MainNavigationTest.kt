@@ -89,10 +89,20 @@ class MainNavigationTest {
 
         composeTestRule.onNodeWithContentDescription(activity.getString(R.string.cd_navigate_back)).performClick()
 
-        composeTestRule.onNodeWithText(activity.getString(R.string.settings_sync_unavailable))
+        val expectedSyncSummary = if (isFirebaseConfigured) {
+            activity.getString(R.string.settings_sync_local_only)
+        } else {
+            activity.getString(R.string.settings_sync_unavailable)
+        }
+        composeTestRule.onNodeWithText(expectedSyncSummary)
             .performScrollTo()
             .performClick()
-        composeTestRule.onNodeWithText(activity.getString(R.string.destination_sync_status_description))
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText(activity.getString(R.string.sync_action_sync_now))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(activity.getString(R.string.sync_best_effort_note))
+            .performScrollTo()
             .assertIsDisplayed()
         Espresso.pressBack()
         composeTestRule.waitForIdle()

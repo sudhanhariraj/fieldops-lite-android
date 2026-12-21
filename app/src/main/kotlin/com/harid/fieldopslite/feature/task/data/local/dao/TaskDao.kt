@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import com.harid.fieldopslite.feature.task.data.local.entity.TaskEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -35,9 +36,15 @@ interface TaskDao {
         taskId: String,
     ): TaskEntity?
 
+    @Query("SELECT * FROM tasks WHERE owner_key = :ownerKey")
+    suspend fun getAllTasksForOwner(ownerKey: String): List<TaskEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertTask(entity: TaskEntity)
 
     @Update
     suspend fun updateTask(entity: TaskEntity)
+
+    @Upsert
+    suspend fun upsertTask(entity: TaskEntity)
 }

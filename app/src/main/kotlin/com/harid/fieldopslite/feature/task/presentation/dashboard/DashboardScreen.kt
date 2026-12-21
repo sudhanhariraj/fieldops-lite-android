@@ -68,6 +68,7 @@ fun DashboardRoute(
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val syncBadge by viewModel.syncBadge.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
 
@@ -92,6 +93,7 @@ fun DashboardRoute(
     DashboardScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
+        syncBadge = syncBadge,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
     )
@@ -103,6 +105,7 @@ fun DashboardScreen(
     uiState: DashboardUiState,
     onEvent: (DashboardUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    syncBadge: DashboardSyncBadgeUi = DashboardSyncBadgeUi.OfflineReady,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
@@ -113,14 +116,51 @@ fun DashboardScreen(
             FieldOpsTopAppBar(
                 title = stringResource(R.string.dashboard_title),
                 trailingBadge = {
+                    val (badgeText, containerColor, contentColor) = when (syncBadge) {
+                        DashboardSyncBadgeUi.OfflineReady -> Triple(
+                            stringResource(R.string.badge_offline_ready),
+                            MaterialTheme.colorScheme.primaryContainer,
+                            MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+
+                        DashboardSyncBadgeUi.Synced -> Triple(
+                            stringResource(R.string.sync_status_synced_badge),
+                            FieldOpsTheme.colors.completedContainer,
+                            FieldOpsTheme.colors.onCompletedContainer,
+                        )
+
+                        is DashboardSyncBadgeUi.Pending -> Triple(
+                            stringResource(R.string.dashboard_badge_pending, syncBadge.count),
+                            MaterialTheme.colorScheme.primaryContainer,
+                            MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+
+                        DashboardSyncBadgeUi.Syncing -> Triple(
+                            stringResource(R.string.sync_status_syncing_badge),
+                            MaterialTheme.colorScheme.primaryContainer,
+                            MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+
+                        DashboardSyncBadgeUi.Failed -> Triple(
+                            stringResource(R.string.sync_status_failed_badge),
+                            MaterialTheme.colorScheme.errorContainer,
+                            MaterialTheme.colorScheme.onErrorContainer,
+                        )
+
+                        is DashboardSyncBadgeUi.Conflicted -> Triple(
+                            stringResource(R.string.dashboard_badge_conflicted, syncBadge.count),
+                            FieldOpsTheme.colors.overdueContainer,
+                            FieldOpsTheme.colors.onOverdueContainer,
+                        )
+                    }
                     Surface(
                         modifier = Modifier.padding(end = FieldOpsDimens.SpacingLg),
                         shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = containerColor,
+                        contentColor = contentColor,
                     ) {
                         Text(
-                            text = stringResource(R.string.badge_offline_ready),
+                            text = badgeText,
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(
                                 horizontal = FieldOpsDimens.SpacingMd,
