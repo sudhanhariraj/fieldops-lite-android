@@ -77,6 +77,7 @@ dependencies {
     // Firebase (via BoM, non-ktx modules)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
 
     // Architecture Components
     implementation(libs.androidx.lifecycle.runtime.compose)

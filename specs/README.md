@@ -11,8 +11,8 @@ This backlog describes the product in ten independently reviewable features. It 
 | 003 | [Task management experience](003-task-management-ui/spec.md) | 002 | Done (Merged) | 47/47 | PR #4 (Merged) | CI Passed (Build + Unit + UI) | `feature/003-task-management-ui` (`2d165ad`) |
 | 004 | [Modern UI design system & navigation shell](004-ui-design-system/spec.md) | 003 | Done (Merged) | 14/14 | PR #5 (Merged) | CI Passed (Build + Unit + UI) | `feature/004-ui-design-system` (`b9f412d`) |
 | 005 | [Modern UI revamp for core screens](005-ui-screens-revamp/spec.md) | 004 | Done (Merged) | 28/28 | PR #7 (Merged) | CI Passed (Build + Unit + UI) | `feature/005-ui-screens-revamp` (`f20a315`) |
-| 006 | [Authentication and account management](006-authentication/spec.md) | 002–005 | Done (PR Open) | 25/25 | Pending CI (Local: Build + Lint + 98 Unit + 44 Emulator UI Passed) | `feature/006-authentication` |
-| 007 | [Firebase remote data](007-firebase-remote-data/spec.md) | 002, 006 | Yet to be done (Draft) | — | — | — | Pending 006 |
+| 006 | [Authentication and account management](006-authentication/spec.md) | 002–005 | Done (Merged) | 25/25 | PR #8 (Merged) | CI Passed (Build + Unit + UI) | `feature/006-authentication` (`d83ea3f`) |
+| 007 | [Firebase remote data](007-firebase-remote-data/spec.md) | 002, 006 | Done (PR Open) | 18/18 | — | Pending CI (Local: Build + Lint + Spotless + 117 Unit + 46 Emulator Tests Passed) | `feature/007-firebase-remote-data` |
 | 008 | [Offline synchronization engine](008-offline-sync-engine/spec.md) | 002, 006, 007 | Yet to be done (Draft) | — | — | — | Pending 006, 007 |
 | 009 | [Conflict resolution and reliability](009-conflict-resolution-reliability/spec.md) | 008 | Yet to be done (Draft) | — | — | — | Pending 008 |
 | 010 | [Testing, hardening and release preparation](010-testing-hardening-release/spec.md) | 001–009 | Yet to be done (Draft) | — | — | — | Final hardening after 001–009 |
@@ -31,6 +31,6 @@ The account ownership and anonymous local-task policy must be decided in Feature
 
 ## Backlog status
 
-- **Completed & merged**: Features `001` (PR #1), `002` (PR #3), `003` (PR #4), `004` (PR #5), and `005` (PR #7).
-- **In review (PR Open)**: Feature `006` (`feature/006-authentication`) — Authentication and account management (`25/25` tasks; verified `98` unit + `44` emulator tests passed).
-- **Up next**: Feature `007` (Firebase remote data), followed by `008`–`010`.
+- **Completed & merged**: Features `001` (PR #1), `002` (PR #3), `003` (PR #4), `004` (PR #5), `005` (PR #7), and `006` (PR #8).
+- **In review (PR Open)**: Feature `007` (`feature/007-firebase-remote-data`) — Firebase remote data (`18/18` tasks; verified `117` unit + `46` emulator tests passed).
+- **Up next**: Feature `008` (Offline synchronization engine), followed by `009`–`010`.

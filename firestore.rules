@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function hasExactTaskKeys() {
+      let allowedKeys = [
+        'id',
+        'ownerId',
+        'title',
+        'description',
+        'priority',
+        'status',
+        'dueDate',
+        'createdAt',
+        'updatedAt',
+        'deletedAt',
+        'revision',
+        'serverUpdatedAt',
+        'lastOperationId'
+      ];
+      return request.resource.data.keys().hasAll(allowedKeys)
+        && request.resource.data.keys().hasOnly(allowedKeys);
+    }
+
+    function isValidTaskPayload(userId, taskId) {
+      let data = request.resource.data;
+      return data.id is string
+        && data.id == taskId
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.title is string
+        && data.title.trim().size() >= 1
+        && data.title.size() <= 120
+        && data.description is string
+        && data.description.size() <= 2000
+        && data.priority in ['LOW', 'MEDIUM', 'HIGH']
+        && data.status in ['TODO', 'IN_PROGRESS', 'COMPLETED']
+        && (data.dueDate == null || (data.dueDate is string && data.dueDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (data.deletedAt == null || data.deletedAt is timestamp)
+        && data.revision is int
+        && data.revision >= 1
+        && data.serverUpdatedAt == request.time
+        && data.lastOperationId is string
+        && data.lastOperationId.trim().size() >= 1
+        && data.lastOperationId.size() <= 128;
+    }
+
+    function preservesImmutableIdentity() {
+      let data = request.resource.data;
+      return data.id == resource.data.id
+        && data.ownerId == resource.data.ownerId
+        && data.createdAt == resource.data.createdAt;
+    }
+
+    match /users/{userId}/tasks/{taskId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && hasExactTaskKeys()
+        && isValidTaskPayload(userId, taskId)
+        && request.resource.data.revision == 1;
+
+      allow update: if isOwner(userId)
+        && hasExactTaskKeys()
+        && isValidTaskPayload(userId, taskId)
+        && preservesImmutableIdentity()
+        && request.resource.data.revision == resource.data.revision + 1;
+
+      // Remote deletions MUST be written as tombstones; hard deletes are forbidden.
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
