@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -385,10 +386,18 @@ private fun SettingsSyncCard(
         SyncStatusUi.LocalOnly -> stringResource(R.string.settings_sync_local_only)
         SyncStatusUi.Unconfigured -> stringResource(R.string.settings_sync_unavailable)
         SyncStatusUi.Synced -> stringResource(R.string.settings_sync_synced)
-        is SyncStatusUi.Pending -> stringResource(R.string.settings_sync_pending, status.count)
+        is SyncStatusUi.Pending -> pluralStringResource(
+            R.plurals.settings_sync_pending,
+            status.count,
+            status.count,
+        )
         SyncStatusUi.Syncing -> stringResource(R.string.settings_sync_syncing)
         SyncStatusUi.Failed -> stringResource(R.string.settings_sync_failed)
-        is SyncStatusUi.Conflicted -> stringResource(R.string.settings_sync_conflicted, status.count)
+        is SyncStatusUi.Conflicted -> pluralStringResource(
+            R.plurals.settings_sync_conflicted,
+            status.count,
+            status.count,
+        )
     }
 
     FieldOpsSectionCard(

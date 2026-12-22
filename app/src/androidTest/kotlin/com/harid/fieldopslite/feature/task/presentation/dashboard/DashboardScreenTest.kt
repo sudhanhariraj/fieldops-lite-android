@@ -222,4 +222,26 @@ class DashboardScreenTest {
         )
         composeTestRule.onNodeWithText(bannerText).assertDoesNotExist()
     }
+
+    @Test
+    fun singularSyncBadges_FR009_displaysProperSingularPlurals() {
+        val activity = composeTestRule.activity
+
+        composeTestRule.setContent {
+            FieldOpsLiteTheme {
+                DashboardScreen(
+                    uiState = DashboardUiState.Loading,
+                    onEvent = {},
+                    syncBadge = DashboardSyncBadgeUi.Conflicted(1),
+                )
+            }
+        }
+
+        val expectedBadge = activity.resources.getQuantityString(
+            R.plurals.dashboard_badge_conflicted,
+            1,
+            1,
+        )
+        composeTestRule.onNodeWithText(expectedBadge).assertIsDisplayed()
+    }
 }

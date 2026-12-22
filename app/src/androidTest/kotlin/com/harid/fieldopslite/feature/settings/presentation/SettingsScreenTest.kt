@@ -51,7 +51,9 @@ class SettingsScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
-        composeTestRule.onNodeWithText(activity.getString(R.string.settings_sync_pending, 2))
+        composeTestRule.onNodeWithText(
+            activity.resources.getQuantityString(R.plurals.settings_sync_pending, 2, 2),
+        )
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()

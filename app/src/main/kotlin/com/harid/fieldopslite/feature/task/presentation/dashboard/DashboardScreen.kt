@@ -130,7 +130,7 @@ fun DashboardScreen(
                         )
 
                         is DashboardSyncBadgeUi.Pending -> Triple(
-                            stringResource(R.string.dashboard_badge_pending, syncBadge.count),
+                            pluralStringResource(R.plurals.dashboard_badge_pending, syncBadge.count, syncBadge.count),
                             MaterialTheme.colorScheme.primaryContainer,
                             MaterialTheme.colorScheme.onPrimaryContainer,
                         )
@@ -148,7 +148,11 @@ fun DashboardScreen(
                         )
 
                         is DashboardSyncBadgeUi.Conflicted -> Triple(
-                            stringResource(R.string.dashboard_badge_conflicted, syncBadge.count),
+                            pluralStringResource(
+                                R.plurals.dashboard_badge_conflicted,
+                                syncBadge.count,
+                                syncBadge.count,
+                            ),
                             FieldOpsTheme.colors.overdueContainer,
                             FieldOpsTheme.colors.onOverdueContainer,
                         )

@@ -1,54 +1,137 @@
 # FieldOps Lite
 
-An offline-first Android task management application built with Kotlin and Jetpack Compose.
+An **offline-first Android task management application** built in **Kotlin** and **Jetpack Compose**, architected with **MVVM + Clean Architecture**, **Navigation 3**, **Room**, **WorkManager**, **Hilt**, and **Firebase** (Authentication + Cloud Firestore).
 
-## Overview
+FieldOps Lite works immediately out of the box without sign-in (`OwnerScope.DeviceLocal`) and supports optional account-scoped cloud synchronization (`OwnerScope.Account(userId)`) with durable outbox retries, permanent deletion tombstones, explicit conflict resolution, and strict partition isolation.
 
-FieldOps Lite is a native Android application designed to help users manage tasks reliably, even when an internet connection is unavailable.
+---
 
-The application uses local persistence and background synchronization to maintain a consistent experience across online and offline states.
+## Implemented Features (Features `001`–`009`)
+
+- **Core Task Workflows (`002`, `003`, `005`)**:
+  - **Dashboard**: Live workload KPI summary (`Total`, `To do`, `In progress`, `Completed`), overdue highlight strip, upcoming tasks list with 1-tap quick-status cycling, live sync status pill, and extended quick-create FAB.
+  - **Task List**: Case-insensitive title/description search, status/priority filter chips, deterministic sorting (`Created`, `Priority`, `Due date`), task counts, and empty/no-results states.
+  - **Task Detail & Form**: Full metadata card, segmented status switcher, conflict banner/edit guard when conflicted, create/edit validation (`120`-char title, `2000`-char description), due-date quick chips + Material 3 `DatePickerDialog`, unsaved-changes discard guard, and delete confirmation dialog.
+- **Cobalt-Blue Material 3 Design System & Adaptive UI (`004`, `005`)**:
+  - Semantic light/dark color palettes, tabular numerals, pill (`extraLarge`) primary/outlined CTAs, elevated `NavigationBar` on compact screens and `NavigationRail` on expanded screens (`>= 840dp`), edge-to-edge layout, `>= 48dp` touch targets, and font-scale previews up to `2.0x`.
+- **Authentication & Partition Isolation (`006`)**:
+  - Firebase Email/Password sign-in, registration, and password reset (`Forgot password?`), active session card, and offline sign-out warning showing unsynchronized pending count while safely preserving account data in its isolated Room partition.
+  - Safe `FirebaseNotConfigured` fallback when `app/google-services.json` is not supplied—no login gate blocks offline local use.
+- **Firestore Remote Store & Security Rules (`007`)**:
+  - Owner-scoped documents under `users/{userId}/tasks/{taskId}` enforcing atomic `expectedRevision` checks, `operationId` idempotency, `(serverUpdatedAt, taskId)` composite cursor pagination, permanent remote tombstones (`allow delete: if false`), and strict rules in [`firestore.rules`](firestore.rules).
+- **Offline Synchronization Engine (`008`)**:
+  - Single-flight `TaskSyncEngine` (`Mutex` + active `CompletableDeferred` coalescing) shared by WorkManager (`@HiltWorker SyncWorker`, `NetworkType.CONNECTED`, 30s exponential backoff) and manual `"Sync now"` on `SyncStatusScreen`.
+  - Push-then-pull synchronization with crash recovery (`IN_FLIGHT`), full-snapshot reconciliation (`requiresFullResync`), permanent local tombstones, atomic `task_conflicts` snapshot persistence (Room schema `v1 -> v2` with `MIGRATION_1_2`), and live sync summaries across `SyncStatusScreen`, `SettingsScreen`, and `DashboardScreen`.
+  - Background WorkManager execution is explicitly documented as best-effort.
+- **Conflict Resolution & Lifecycle Hardening (`009`, `010`)**:
+  - Side-by-side comparison of all 5 user-editable fields (`title`, `description`, `priority`, `status`, `dueDate`) plus deletion state without silent auto-merging.
+  - Offline-first explicit resolutions anchored to `remoteRecord.task.revision`: **Keep local**, **Accept remote**, **Manual resolve** (5-field validated editor), **Keep local deletion**, **Accept deletion**, and **Save as new task** (preserves the deleted original task ID permanently and creates a genuinely new task ID + `CREATE` outbox operation).
+  - Coalesces edits/deletes cleanly across prior `FAILED` outbox entries and excludes SQLite databases from cloud Auto Backup / D2D transfer.
+
+---
+
+## Screenshots
+
+| Dashboard | Task List | Task Detail |
+|---|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Task List](docs/screenshots/tasks.png) | ![Task Detail](docs/screenshots/task-detail.png) |
+
+| Settings | Account | Sync Status | Conflict Resolution |
+|---|---|---|---|
+| ![Settings](docs/screenshots/settings.png) | ![Account](docs/screenshots/account.png) | ![Sync Status](docs/screenshots/sync-status.png) | ![Conflict Resolution](docs/screenshots/conflict-resolution.png) |
+
+---
 
 ## Technology Stack
 
-- Kotlin
-- Jetpack Compose
-- Material 3
-- MVVM and Clean Architecture
-- Hilt
-- Room Database
-- Firebase Authentication
-- Cloud Firestore
-- Kotlin Coroutines and Flow
-- WorkManager
+| Layer / Tool | Choice & Version (`gradle/libs.versions.toml`) |
+|---|---|
+| Language & Toolchain | Kotlin `2.3.20` (JVM 17), `minSdk 28`, `compileSdk 37`, `targetSdk 37` |
+| UI | Jetpack Compose BOM `2026.03.01` + Material 3 |
+| Navigation | **Navigation 3** (`androidx.navigation3` `1.2.2`, `@Serializable NavKey` + assisted Hilt ViewModels) |
+| Architecture | MVVM + Clean Architecture (`presentation -> domain <- data`), pure-Kotlin `domain` |
+| DI | Hilt `2.61` + `androidx.hilt:hilt-work` `1.4.0` (KSP `2.3.15`, zero kapt) |
+| Local Persistence | Room `2.8.5` (`FieldOpsDatabase` v2, exported schemas `1.json` & `2.json`, `MIGRATION_1_2`) |
+| Background Work | WorkManager `2.12.0` (`ExistingWorkPolicy.KEEP`, `NetworkType.CONNECTED`) |
+| Backend | Firebase BoM `35.3.0` (`firebase-auth`, `firebase-firestore` non-`-ktx`) |
+| Formatting & Testing | Spotless `8.12.0`, JUnit 5 `5.14.1`, Coroutines Test `1.11.0`, Turbine `1.2.1`, Compose UI Test, AndroidX `work-testing`, `room-testing` |
 
-## Architecture
+---
 
-The application follows a layered architecture:
+## Architecture & Package Structure
 
-- Presentation: Compose UI and ViewModels
-- Domain: Business logic and use cases
-- Data: Repository implementations and data sources
-- Local: Room database
-- Remote: Firebase Cloud Firestore
+```text
+app/src/main/kotlin/com/harid/fieldopslite/
+  core/
+    common/        # AppOutcome, TimeProvider, IdGenerator
+    database/      # FieldOpsDatabase (v2), DatabaseMigrations (MIGRATION_1_2), RoomTypeConverters
+    designsystem/  # Cobalt-Blue Theme, Color tokens, Dimens, FieldOpsTopAppBar/Card/Selector
+    dispatchers/   # DispatcherProvider abstraction
+  feature/
+    auth/          # domain (AuthSession, use cases) / data (FirebaseAuthDataSource, SessionOwnerScopeProvider) / presentation (AccountScreen)
+    settings/      # domain (GetAppInfoUseCase) / data / presentation (SettingsScreen)
+    sync/          # domain (SyncModels, ConflictDiffCalculator, use cases) / data (TaskSyncEngine, SyncWorker, RoomSyncLocalStore, ConflictResolutionPlanner) / presentation (SyncStatusScreen, ConflictResolutionScreen)
+    task/          # domain (Task, TaskValidator, TaskQueryEvaluator, use cases) / data (Room DAOs, OutboxReconciler, FirestoreTaskRemoteDataSource) / presentation (Dashboard, List, Detail, Form)
+    home/          # UnavailableDestinationScreen fallback
+  navigation/      # NavKey routes, AppNavigator, MainNavigation, TopLevelNavigationShell
+```
 
-## Core Features
+### Data & Synchronization Design
 
-- User authentication
-- Task creation, editing and deletion
-- Task priority and status management
-- Offline-first local persistence
-- Background data synchronization
-- Synchronization retry handling
-- Conflict detection
+- **Room Schema (`version = 2`)**:
+  - `tasks`: partitioned by `owner_key` (`"local"` or `"account:<uid>"`) with permanent `deleted_at_epoch_ms` tombstones and `revision`.
+  - `pending_changes`: durable FIFO (`sequence_number ASC`) outbox per `owner_key` storing stable `operation_id`, `base_revision`, and `PENDING`/`IN_FLIGHT`/`FAILED` status (`OutboxReconciler` collapses `CREATE+UPDATE`, `UPDATE+DELETE`, and `FAILED` retries cleanly).
+  - `sync_metadata`: per-account opaque cursor `(serverUpdatedAt, taskId)`, `last_successful_sync_epoch_ms`, `last_sync_status`, and `last_sync_error`.
+  - `task_conflicts`: unique `(owner_key, task_id)` conflict snapshots preserving complete local and remote task states + revisions.
+- **Sync & Conflict Pipeline**:
+  1. Only active `OwnerScope.Account` partitions sync; `OwnerScope.DeviceLocal` stays local-only forever.
+  2. `TaskSyncEngine` guards concurrency with a `Mutex` + active `CompletableDeferred` so rapid `"Sync now"` taps and `SyncWorker` runs coalesce into a single active pass.
+  3. Pending operations push sequentially with `operationId` idempotency and `expectedRevision` optimistic concurrency.
+  4. Pull uses composite `(serverUpdatedAt, taskId)` pagination so identical timestamps never drop records, falling back to full snapshot reconciliation when `requiresFullResync` is flagged—while honoring permanent local tombstones and never overwriting unsynchronized local edits.
+  5. Conflicts (push `Conflict` or overlapping pull/remote tombstone) write into `task_conflicts` for explicit resolution in `ConflictResolutionScreen`.
 
-## Project Status
+---
 
-Under development.
+## Setup & Build Verification
 
-## Development workflow
+### Clean Checkout Build (No Firebase Secrets Required)
 
-Use `main` as the base branch and follow the [branching and CI workflow](docs/branching-strategy.md). Android CI runs on pushes and pull requests to `main`; debug APK artifacts are available only when manually requested.
+1. Clone the repository and open or build with JDK 17+ (CI uses JDK 21 targeting JVM 17 bytecode) and Android SDK `compileSdk = 37`.
+2. `app/google-services.json` is gitignored and intentionally omitted from version control. Without it, `com.google.gms.google-services` is skipped cleanly in [`app/build.gradle.kts`](app/build.gradle.kts), and Account/Sync screens gracefully expose offline local mode (`FirebaseNotConfigured` fallback).
+3. *(Optional)* To enable real Firebase Auth & Firestore locally, create a Firebase project with Email/Password auth + Firestore, deploy [`firestore.rules`](firestore.rules) and [`firestore.indexes.json`](firestore.indexes.json), register Android package `com.harid.fieldopslite`, and place your `google-services.json` inside `app/` (never commit it).
 
-## License
+### Executed Quality Gates & Observed Results
 
-MIT License
+| Check / Command | Status | Scope / Result |
+|---|---|---|
+| `.\gradlew.bat assembleDebug` | **Passed** | Builds debug APK cleanly |
+| `.\gradlew.bat assembleRelease` | **Passed** | Builds release APK cleanly (`app/proguard-rules.pro` included) |
+| `.\gradlew.bat testDebugUnitTest` | **Passed** | **149 tests passed, 0 failures** (`TaskSyncEngineTest`, `SyncConflictLifecycleIntegrationTest`, `OfflineConflictResolutionRepositoryTest`, `ConflictDiffCalculatorTest`, `OutboxReconcilerTest`, `FirestoreTaskRepositoryTest`, ViewModels, Navigator) |
+| `.\gradlew.bat lintDebug` | **Passed** | `0` errors (`abortOnError = true`) |
+| `.\gradlew.bat spotlessCheck` | **Passed** | Kotlin & Gradle Kotlin DSL formatting clean |
+| `.\gradlew.bat connectedDebugAndroidTest` | **Passed** | **57 tests passed, 0 failures, 0 skipped** on `Medium_Phone_API_37.0` (Room `MIGRATION_1_2`, `RoomSyncLocalStoreConflictTest`, `AccountIsolationIntegrationTest`, `SyncWorkerTest`, Compose screens, `MainNavigationTest`) |
+| `android analyze` (Debug & Release APKs) | **Passed** | Manifest hygiene, permissions, and package metadata verified |
+| `firebase emulators:exec --only firestore --project demo-fieldops-lite "npm --prefix tests/firestore-rules test"` | **Passed** | **5 tests passed, 0 failures** (`firestore.rules` owner isolation, immutability, monotonic revisions, tombstone-only delete, composite pagination via Node `v26.15.1` + Firebase CLI `16.0.1`) |
+| `./gradlew detekt` | **Deferred** | Not yet configured: Detekt 1.x lacks Kotlin 2.3 support; 2.x is alpha ([`AGENTS.md`](AGENTS.md)) |
+
+Full requirement traceability mapping Features `001`–`009` (`FR`s and `SC`s) to test suites is maintained in [`specs/010-testing-hardening-release/verification-matrix.md`](specs/010-testing-hardening-release/verification-matrix.md).
+GitHub Actions CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `spotlessCheck`, `connectedDebugAndroidTest` on API 35 `aosp_atd`, and `firestore-rules` (`tests/firestore-rules/firestore.rules.test.mjs` against the Firestore Emulator) for every push and PR to `main` (see [`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml)).
+
+---
+
+## Known Limitations & Explicit Exclusions
+
+- **Best-effort background sync**: WorkManager runs under `NetworkType.CONNECTED` constraints with exponential backoff and does not guarantee immediate delivery when offline or under OS battery restrictions.
+- **No release signing or R8 minification enabled by default**: `release` build type currently sets `isMinifyEnabled = false` with no signing keystore configured in the repository (`assembleRelease` produces an unsigned APK).
+- **No account deletion flow**: Account sign-out safely retains isolated offline partitions; remote/account deletion flows remain out of scope.
+- **No silent field auto-merge or team collaboration**: All detected task conflicts require explicit user selection; shared team workspaces, comments, and push notifications are out of scope.
+- **No `detekt` configured yet**: Deferred as noted above.
+
+---
+
+## Documentation & License
+
+- [Specification Backlog](specs/README.md)
+- [Branching and CI Workflow](docs/branching-strategy.md)
+- [Feature 001–009 Verification Matrix](specs/010-testing-hardening-release/verification-matrix.md)
+- [License](LICENSE) (MIT License)
