@@ -14,8 +14,8 @@ This backlog describes the product in ten independently reviewable features. It 
 | 006 | [Authentication and account management](006-authentication/spec.md) | 002–005 | Done (Merged) | 25/25 | PR #8 (Merged) | CI Passed (Build + Unit + UI) | `feature/006-authentication` (`d83ea3f`) |
 | 007 | [Firebase remote data](007-firebase-remote-data/spec.md) | 002, 006 | Done (Merged) | 18/18 | PR #9 (Merged) | CI Passed (Build + Unit + UI) | `feature/007-firebase-remote-data` (`96ab5c7`) |
 | 008 | [Offline synchronization engine](008-offline-sync-engine/spec.md) | 002, 006, 007 | Done (Merged) | 21/21 | PR #10 (Merged) | CI Passed (Build + Unit + UI) | `feature/008-offline-sync-engine` (`18cc32f`) |
-| 009 | [Conflict resolution and reliability](009-conflict-resolution-reliability/spec.md) | 008 | Done (PR Open) | 18/18 | — | Pending CI (Local: Build + Lint + Spotless + 148 Unit + 55 Emulator Tests Passed) | `feature/009-conflict-resolution-reliability` |
-| 010 | [Testing, hardening and release preparation](010-testing-hardening-release/spec.md) | 001–009 | Yet to be done (Draft) | — | — | — | Final hardening after 001–009 |
+| 009 | [Conflict resolution and reliability](009-conflict-resolution-reliability/spec.md) | 008 | Done (Merged) | 18/18 | PR #11 (Merged) | CI Passed (Build + Unit + UI) | `feature/009-conflict-resolution-reliability` (`7c5c365`) |
+| 010 | [Testing, hardening and release preparation](010-testing-hardening-release/spec.md) | 001–009 | Done (PR Open) | 8/8 | — | Pending CI (Local: Debug + Release + Lint + Spotless + 149 Unit + 57 Emulator Tests Passed) | `feature/010-testing-hardening-release` |
 
 > **Maintenance note:** Update this table whenever a feature moves to In Progress, passes verification, opens a PR, or merges to `main`. (CI setup PR #2 on `chore/ci-ui-tests` is also merged to `main`.)
 
@@ -31,6 +31,6 @@ The account ownership and anonymous local-task policy must be decided in Feature
 
 ## Backlog status
 
-- **Completed & merged**: Features `001` (PR #1), `002` (PR #3), `003` (PR #4), `004` (PR #5), `005` (PR #7), `006` (PR #8), `007` (PR #9), and `008` (PR #10).
-- **In review (PR Open)**: Feature `009` (`feature/009-conflict-resolution-reliability`) — Conflict resolution and reliability (`18/18` tasks; verified `148` unit + `55` emulator tests passed).
-- **Up next**: Feature `010` (Testing, hardening and release preparation).
+- **Completed & merged**: Features `001` (PR #1), `002` (PR #3), `003` (PR #4), `004` (PR #5), `005` (PR #7), `006` (PR #8), `007` (PR #9), `008` (PR #10), and `009` (PR #11).
+- **In review (PR Open)**: Feature `010` (`feature/010-testing-hardening-release`) — Testing, hardening and release preparation (`8/8` tasks; verified `149` unit + `57` emulator tests + `assembleRelease` passed).
+- **Up next**: Backlog complete upon Feature `010` merge.

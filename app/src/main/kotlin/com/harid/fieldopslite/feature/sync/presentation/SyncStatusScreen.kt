@@ -457,18 +457,19 @@ private fun SyncNoticeBanner(
 
 @Composable
 private fun syncStatusSummaryText(state: SyncStatusUiState.Content): String = when (state.status) {
-    SyncStatus.LOCAL_ONLY -> stringResource(R.string.sync_status_local_only_message)
+    SyncStatus.LOCAL_ONLY -> stringResource(R.string.sync_status_local_only_summary)
     SyncStatus.SYNCED -> stringResource(R.string.sync_status_synced_summary)
     SyncStatus.PENDING -> pluralStringResource(
-        R.plurals.auth_pending_changes_count,
+        R.plurals.sync_status_pending_summary,
         state.pendingCount,
         state.pendingCount,
     )
 
     SyncStatus.SYNCING -> stringResource(R.string.sync_status_syncing_summary)
     SyncStatus.FAILED -> stringResource(R.string.sync_status_failed_summary)
-    SyncStatus.CONFLICTED -> stringResource(
-        R.string.sync_status_conflicted_summary,
+    SyncStatus.CONFLICTED -> pluralStringResource(
+        R.plurals.sync_status_conflicted_summary,
+        state.conflictedCount,
         state.conflictedCount,
     )
 }

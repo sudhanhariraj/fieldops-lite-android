@@ -220,12 +220,19 @@
     <string name="sync_status_conflicted_badge">Conflicted</string>
     <string name="sync_status_local_only_title">Local device mode</string>
     <string name="sync_status_local_only_message">Sign in from Account to synchronize tasks across devices. Local device tasks remain offline-only and never sync automatically.</string>
+    <string name="sync_status_local_only_summary">Account synchronization is paused while signed out.</string>
     <string name="sync_status_unconfigured_message">Firebase synchronization is not configured in this build. Local tasks continue working offline.</string>
     <string name="sync_status_synced_summary">All account tasks are up to date.</string>
-    <string name="sync_status_pending_summary" tools:ignore="PluralsCandidate">%1$d pending changes waiting to synchronize.</string>
+    <plurals name="sync_status_pending_summary">
+        <item quantity="one">%1$d pending change waiting to synchronize.</item>
+        <item quantity="other">%1$d pending changes waiting to synchronize.</item>
+    </plurals>
     <string name="sync_status_syncing_summary">Synchronizing your account tasks…</string>
     <string name="sync_status_failed_summary">Synchronization paused after an error. Pending work remains safe for retry.</string>
-    <string name="sync_status_conflicted_summary" tools:ignore="PluralsCandidate">%1$d task conflicts detected. Both local and remote versions are preserved safely.</string>
+    <plurals name="sync_status_conflicted_summary">
+        <item quantity="one">%1$d task conflict detected. Both local and remote versions are preserved safely.</item>
+        <item quantity="other">%1$d task conflicts detected. Both local and remote versions are preserved safely.</item>
+    </plurals>
     <string name="sync_pending_count_label">Pending changes</string>
     <string name="sync_conflicted_count_label">Conflicted tasks</string>
     <string name="sync_last_success_label">Last successful sync</string>
@@ -248,13 +255,25 @@
     <string name="sync_error_storage_failure">A local storage error interrupted synchronization.</string>
     <string name="sync_error_unknown">Synchronization could not finish right now. Pending changes remain safe.</string>
     <string name="settings_sync_synced">All changes synced</string>
-    <string name="settings_sync_pending" tools:ignore="PluralsCandidate">%1$d pending · Best-effort background sync</string>
+    <plurals name="settings_sync_pending">
+        <item quantity="one">%1$d pending · Best-effort background sync</item>
+        <item quantity="other">%1$d pending · Best-effort background sync</item>
+    </plurals>
     <string name="settings_sync_syncing">Synchronizing now…</string>
     <string name="settings_sync_failed">Sync failed · Tap to retry</string>
-    <string name="settings_sync_conflicted" tools:ignore="PluralsCandidate">%1$d conflicts preserved · Tap for details</string>
+    <plurals name="settings_sync_conflicted">
+        <item quantity="one">%1$d conflict preserved · Tap for details</item>
+        <item quantity="other">%1$d conflicts preserved · Tap for details</item>
+    </plurals>
     <string name="settings_sync_local_only">Local only · Sign in to sync</string>
-    <string name="dashboard_badge_pending" tools:ignore="PluralsCandidate">%1$d pending</string>
-    <string name="dashboard_badge_conflicted" tools:ignore="PluralsCandidate">%1$d conflicts</string>
+    <plurals name="dashboard_badge_pending">
+        <item quantity="one">%1$d pending</item>
+        <item quantity="other">%1$d pending</item>
+    </plurals>
+    <plurals name="dashboard_badge_conflicted">
+        <item quantity="one">%1$d conflict</item>
+        <item quantity="other">%1$d conflicts</item>
+    </plurals>
 
     <!-- Conflict Resolution (Feature 009) -->
     <string name="conflict_screen_title">Resolve conflict</string>

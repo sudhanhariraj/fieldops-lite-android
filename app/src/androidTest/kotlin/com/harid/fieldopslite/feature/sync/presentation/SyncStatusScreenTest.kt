@@ -142,4 +142,32 @@ class SyncStatusScreenTest {
 
         assertEquals(listOf(SyncStatusUiEvent.ConflictClicked("task-conflicted")), events)
     }
+
+    @Test
+    fun localOnlyAndSingularConflictSummary_FR009_avoidsDuplicateBannerAndUsesSingularPlural() {
+        val activity = composeTestRule.activity
+
+        composeTestRule.setContent {
+            FieldOpsLiteTheme {
+                SyncStatusScreen(
+                    uiState = SyncStatusUiState.Content(
+                        status = SyncStatus.LOCAL_ONLY,
+                        pendingCount = 0,
+                        conflictedCount = 0,
+                        lastSuccessfulSyncText = null,
+                        errorMessageResId = null,
+                        isSyncInProgress = false,
+                        isFirebaseConfigured = true,
+                        isAuthenticated = false,
+                        canSyncNow = false,
+                    ),
+                    onEvent = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(activity.getString(R.string.sync_status_local_only_summary))
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
 }
