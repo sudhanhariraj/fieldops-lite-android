@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -28,10 +30,54 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val keystorePropsFile = rootProject.file("keystore.properties")
+    val keystoreProps =
+        Properties().apply {
+            if (keystorePropsFile.isFile) {
+                keystorePropsFile.inputStream().use(::load)
+            }
+        }
+    val signingStorePath =
+        System.getenv("FIELDOPS_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+            ?: keystoreProps.getProperty("storeFile")?.takeIf { it.isNotBlank() }
+    val signingStorePassword =
+        System.getenv("FIELDOPS_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+            ?: keystoreProps.getProperty("storePassword")?.takeIf { it.isNotBlank() }
+    val signingKeyAlias =
+        System.getenv("FIELDOPS_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+            ?: keystoreProps.getProperty("keyAlias")?.takeIf { it.isNotBlank() }
+    val signingKeyPassword =
+        System.getenv("FIELDOPS_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+            ?: keystoreProps.getProperty("keyPassword")?.takeIf { it.isNotBlank() }
+    val resolvedKeystoreFile =
+        signingStorePath
+            ?.let { path -> rootProject.file(path).takeIf { it.isFile } ?: file(path).takeIf { it.isFile } }
+    val releaseSigningConfig =
+        if (
+            resolvedKeystoreFile != null &&
+            signingStorePassword != null &&
+            signingKeyAlias != null &&
+            signingKeyPassword != null
+        ) {
+            signingConfigs.create("release") {
+                storeFile = resolvedKeystoreFile
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
+        } else {
+            null
+        }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            optimization {
+                enable = true
+            }
+            proguardFiles("proguard-rules.pro")
+            if (releaseSigningConfig != null) {
+                signingConfig = releaseSigningConfig
+            }
         }
     }
     compileOptions {

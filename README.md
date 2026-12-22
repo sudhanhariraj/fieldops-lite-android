@@ -105,12 +105,14 @@ app/src/main/kotlin/com/harid/fieldopslite/
 | Check / Command | Status | Scope / Result |
 |---|---|---|
 | `.\gradlew.bat assembleDebug` | **Passed** | Builds debug APK cleanly |
-| `.\gradlew.bat assembleRelease` | **Passed** | Builds release APK cleanly (`app/proguard-rules.pro` included) |
-| `.\gradlew.bat testDebugUnitTest` | **Passed** | **149 tests passed, 0 failures** (`TaskSyncEngineTest`, `SyncConflictLifecycleIntegrationTest`, `OfflineConflictResolutionRepositoryTest`, `ConflictDiffCalculatorTest`, `OutboxReconcilerTest`, `FirestoreTaskRepositoryTest`, ViewModels, Navigator) |
+| `.\gradlew.bat assembleRelease` & `bundleRelease` | **Passed** | Builds R8-shrunk (`optimization { enable = true }`, `94.01%` optimization / `94.25%` shrinking) release APK & AAB + `mapping.txt`, with optional externalized signing (`FIELDOPS_KEYSTORE_*` / `keystore.properties`) |
+| `.\gradlew.bat :app:analyzeReleaseR8Config` (`r8-analyzer`) | **Passed** | **94.01% Optimization, 94.27% Obfuscation, 94.25% Shrinking** (`0` global disables, `0` blanket app wildcards) |
+| `.\gradlew.bat testDebugUnitTest` | **Passed** | **153 tests passed, 0 failures** (`ReleaseDistributionConfigTest`, `TaskSyncEngineTest`, `SyncConflictLifecycleIntegrationTest`, `OfflineConflictResolutionRepositoryTest`, `ConflictDiffCalculatorTest`, `OutboxReconcilerTest`, `FirestoreTaskRepositoryTest`, ViewModels, Navigator) |
 | `.\gradlew.bat lintDebug` | **Passed** | `0` errors (`abortOnError = true`) |
 | `.\gradlew.bat spotlessCheck` | **Passed** | Kotlin & Gradle Kotlin DSL formatting clean |
 | `.\gradlew.bat connectedDebugAndroidTest` | **Passed** | **57 tests passed, 0 failures, 0 skipped** on `Medium_Phone_API_37.0` (Room `MIGRATION_1_2`, `RoomSyncLocalStoreConflictTest`, `AccountIsolationIntegrationTest`, `SyncWorkerTest`, Compose screens, `MainNavigationTest`) |
-| `android analyze` (Debug & Release APKs) | **Passed** | Manifest hygiene, permissions, and package metadata verified |
+| `android analyze` (Debug & Shrunk Release APK) | **Passed** | Manifest hygiene, `7` permissions, `R8 Enabled=true`, `Full Mode=true`, `89.08%` Dex obfuscation (`5.10 MB` uncompressed Dex) |
+| Shrunk Release APK Emulator Check | **Passed** | Ephemerally signed R8 release APK verified on `emulator-5554`: Dashboard, Create Task persistence, Tasks, Settings, Account, Sync Status, `0` `AndroidRuntime` errors |
 | `firebase emulators:exec --only firestore --project demo-fieldops-lite "npm --prefix tests/firestore-rules test"` | **Passed** | **5 tests passed, 0 failures** (`firestore.rules` owner isolation, immutability, monotonic revisions, tombstone-only delete, composite pagination via Node `v26.15.1` + Firebase CLI `16.0.1`) |
 | `./gradlew detekt` | **Deferred** | Not yet configured: Detekt 1.x lacks Kotlin 2.3 support; 2.x is alpha ([`AGENTS.md`](AGENTS.md)) |
 
@@ -122,8 +124,8 @@ GitHub Actions CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `spotl
 ## Known Limitations & Explicit Exclusions
 
 - **Best-effort background sync**: WorkManager runs under `NetworkType.CONNECTED` constraints with exponential backoff and does not guarantee immediate delivery when offline or under OS battery restrictions.
-- **No release signing or R8 minification enabled by default**: `release` build type currently sets `isMinifyEnabled = false` with no signing keystore configured in the repository (`assembleRelease` produces an unsigned APK).
-- **No account deletion flow**: Account sign-out safely retains isolated offline partitions; remote/account deletion flows remain out of scope.
+- **Optional externalized release signing**: R8 code/resource optimization (`optimization { enable = true }`) and `bundleRelease` are active by default; release signing reads untracked local `keystore.properties` or `FIELDOPS_KEYSTORE_*` environment/CI secrets (unsigned when absent so clean checkouts stay secret-free — see [`specs/011-release-r8-distribution/quickstart.md`](specs/011-release-r8-distribution/quickstart.md)).
+- **No account deletion flow yet**: Account sign-out safely retains isolated offline partitions; remote/in-app account deletion (`Feature 012`) and Play Console reviewer credentials / Data Safety setup (`Email address`, `User IDs`) remain required before public Play Store submission (`play-policy-insights` audit).
 - **No silent field auto-merge or team collaboration**: All detected task conflicts require explicit user selection; shared team workspaces, comments, and push notifications are out of scope.
 - **No `detekt` configured yet**: Deferred as noted above.
 

@@ -61,6 +61,51 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash ./gradlew --no-daemon lintDebug spotlessCheck
 
+      - name: Build minified release APK and App Bundle
+        id: release_build
+        if: ${{ !cancelled() }}
+        env:
+          FIELDOPS_KEYSTORE_BASE64: ${{ secrets.FIELDOPS_KEYSTORE_BASE64 }}
+          FIELDOPS_KEYSTORE_PASSWORD: ${{ secrets.FIELDOPS_KEYSTORE_PASSWORD }}
+          FIELDOPS_KEY_ALIAS: ${{ secrets.FIELDOPS_KEY_ALIAS }}
+          FIELDOPS_KEY_PASSWORD: ${{ secrets.FIELDOPS_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          if [[ -n "$FIELDOPS_KEYSTORE_BASE64" && -n "$FIELDOPS_KEYSTORE_PASSWORD" && -n "$FIELDOPS_KEY_ALIAS" && -n "$FIELDOPS_KEY_PASSWORD" ]]; then
+            echo "$FIELDOPS_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-keystore.jks"
+            export FIELDOPS_KEYSTORE_PATH="$RUNNER_TEMP/release-keystore.jks"
+            echo "signing_configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Release signing secrets are not configured; building unsigned R8-minified release APK and AAB."
+            echo "signing_configured=false" >> "$GITHUB_OUTPUT"
+          fi
+          bash ./gradlew --no-daemon assembleRelease bundleRelease :app:analyzeReleaseR8Config
+
+      - name: Clean up temporary release keystore
+        if: ${{ always() }}
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/release-keystore.jks"
+
+      - name: Upload R8 mapping artifact
+        if: ${{ !cancelled() && steps.release_build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: fieldops-lite-release-mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload release deliverables when dispatched or signed on main
+        if: ${{ !cancelled() && steps.release_build.outcome == 'success' && (github.event_name == 'workflow_dispatch' || (steps.release_build.outputs.signing_configured == 'true' && github.ref == 'refs/heads/main')) }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: fieldops-lite-release-artifacts
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Run SonarQube analysis when configured
         if: ${{ !cancelled() }}
         env:
