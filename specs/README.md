@@ -1,6 +1,9 @@
 # FieldOps Lite Specification Backlog
 
-This backlog describes the core v1.0 product in ten independently reviewable features (`001`–`010`), plus a Phase 2 post-v1.0 backlog (`011`–`014`). It is ordered by dependency so implementation can proceed one feature at a time with the `android-speckit-autopilot` skill.
+This backlog tracks 14 independently reviewable features across two phases, ordered by dependency so implementation can proceed one feature at a time with the `android-speckit-autopilot` skill:
+
+- **Features `001`–`010`**: Core v1.0 product features.
+- **Features `011`–`014`**: Post-v1.0 hardening and platform additions.
 
 ## Feature tracker
 
@@ -31,8 +34,11 @@ The account ownership and anonymous local-task policy must be decided in Feature
 
 ## Backlog status
 
-- **Completed & merged**: Features `001` (PR #1), `002` (PR #3), `003` (PR #4), `004` (PR #5), `005` (PR #7), `006` (PR #8), `007` (PR #9), `008` (PR #10), `009` (PR #11), `010` (PR #12), `011` (PR #13), and `012` (PR #14).
-- **Phase 2 Backlog (`011`–`014`)**: `011`–`013` (`Done (Merged)`), `014` (`6/6` tasks, `Done (PR Open)` on `feature/014-appcheck-push-sync`).
+- **All features completed & merged (`001`–`014`)**: Features `001`–`014` are merged into `main`:
+  - **Feature `001`**: PR #1
+  - **CI setup**: PR #2
+  - **Features `002`–`010`**: PRs #3–#12 (with tracker update in PR #6)
+  - **Features `011`–`014`**: PRs #13–#16
 
 ## Phase 2 — Post-v1.0 Backlog
 
@@ -41,4 +47,4 @@ The account ownership and anonymous local-task policy must be decided in Feature
 | 011 | [Release hardening, R8 minification & Play distribution](011-release-r8-distribution/spec.md) | 010 | Done (Merged) | 7/7 | PR #13 (Merged) | CI Passed (R8 + Build + Unit + UI + Firestore Rules) | `feature/011-release-r8-distribution` (`372a5aa`) |
 | 012 | [Account deletion and remote data erasure](012-account-deletion/spec.md) | 006–010 | Done (Merged) | 7/7 | PR #14 (Merged) | CI Passed (Build + 162 Unit + 59 UI + 6 Firestore Rules) | `feature/012-account-deletion` (`b57a773`) |
 | 013 | [Static analysis and CI workflow tooling](013-static-analysis-ci-tooling/spec.md) | 010 | Done (Merged) | 3/3 | PR #15 (Merged) | CI Passed (Build + 165 Unit + UI + Node 24 Firestore Rules; Detekt deferred until stable 2.0) | `feature/013-static-analysis-ci-tooling` (`cba4b28`) |
-| 014 | [Firebase App Check and push-triggered sync](014-appcheck-push-sync/spec.md) | 008–011 | Done (PR Open) | 6/6 | — | Pending CI (Local: R8 APK/AAB + `:app:analyzeReleaseR8Config` + 173 Unit + 59 Emulator Passed) | `feature/014-appcheck-push-sync` |
+| 014 | [Firebase App Check and push-triggered sync](014-appcheck-push-sync/spec.md) | 008–011 | Done (Merged) | 6/6 | PR #16 (Merged) | Main CI in progress (Run `51143979744`: Firestore rules & Android build passed; Android UI tests still running) | `feature/014-appcheck-push-sync` (`205c2d4`, merged) |
