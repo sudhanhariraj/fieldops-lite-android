@@ -53,7 +53,7 @@ FieldOps Lite works immediately out of the box without sign-in (`OwnerScope.Devi
 | DI | Hilt `2.61` + `androidx.hilt:hilt-work` `1.4.0` (KSP `2.3.15`, zero kapt) |
 | Local Persistence | Room `2.8.5` (`FieldOpsDatabase` v2, exported schemas `1.json` & `2.json`, `MIGRATION_1_2`) |
 | Background Work | WorkManager `2.12.0` (`ExistingWorkPolicy.KEEP`, `NetworkType.CONNECTED`) |
-| Backend | Firebase BoM `35.3.0` (`firebase-auth`, `firebase-firestore` non-`-ktx`) |
+| Backend | Firebase BoM `35.3.0` (`firebase-auth`, `firebase-firestore`, `firebase-appcheck-playintegrity`, `firebase-messaging`, non-`-ktx`; `firebase-appcheck-debug` in `debugImplementation`) |
 | Formatting & Testing | Spotless `8.12.0`, JUnit 5 `5.14.1`, Coroutines Test `1.11.0`, Turbine `1.2.1`, Compose UI Test, AndroidX `work-testing`, `room-testing` |
 
 ---
@@ -67,6 +67,7 @@ app/src/main/kotlin/com/harid/fieldopslite/
     database/      # FieldOpsDatabase (v2), DatabaseMigrations (MIGRATION_1_2), RoomTypeConverters
     designsystem/  # Cobalt-Blue Theme, Color tokens, Dimens, FieldOpsTopAppBar/Card/Selector
     dispatchers/   # DispatcherProvider abstraction
+    firebase/      # FirebaseAppCheckCoordinator + debug/release AppCheck provider bindings
   feature/
     auth/          # domain (AuthSession, use cases) / data (FirebaseAuthDataSource, SessionOwnerScopeProvider) / presentation (AccountScreen)
     settings/      # domain (GetAppInfoUseCase) / data / presentation (SettingsScreen)
@@ -106,12 +107,12 @@ app/src/main/kotlin/com/harid/fieldopslite/
 |---|---|---|
 | `.\gradlew.bat assembleDebug` | **Passed** | Builds debug APK cleanly |
 | `.\gradlew.bat assembleRelease` & `bundleRelease` | **Passed** | Builds R8-shrunk (`optimization { enable = true }`, `94.01%` optimization / `94.25%` shrinking) release APK & AAB + `mapping.txt`, with optional externalized signing (`FIELDOPS_KEYSTORE_*` / `keystore.properties`) |
-| `.\gradlew.bat :app:analyzeReleaseR8Config` (`r8-analyzer`) | **Passed** | **94.01% Optimization, 94.27% Obfuscation, 94.25% Shrinking** (`0` global disables, `0` blanket app wildcards) |
-| `.\gradlew.bat testDebugUnitTest` | **Passed** | **165 tests passed, 0 failures** (`CiWorkflowToolingTest`, `DeleteAccountUseCaseTest`, `ReleaseDistributionConfigTest`, `TaskSyncEngineTest`, `SyncConflictLifecycleIntegrationTest`, `OfflineConflictResolutionRepositoryTest`, `ConflictDiffCalculatorTest`, `OutboxReconcilerTest`, `FirestoreTaskRepositoryTest`, ViewModels, Navigator) |
+| `.\gradlew.bat :app:analyzeReleaseR8Config` (`r8-analyzer`) | **Passed** | **94.20% Optimization, 94.44% Obfuscation, 94.43% Shrinking** (`0` global disables, `0` blanket app wildcards) |
+| `.\gradlew.bat testDebugUnitTest` | **Passed** | **173 tests passed, 0 failures** (`HandlePushSyncSignalUseCaseTest`, `PushSyncPayloadParserTest`, `FirebaseAppCheckCoordinatorTest`, `CiWorkflowToolingTest`, `DeleteAccountUseCaseTest`, `ReleaseDistributionConfigTest`, `TaskSyncEngineTest`, `SyncConflictLifecycleIntegrationTest`, `OfflineConflictResolutionRepositoryTest`, `ConflictDiffCalculatorTest`, `OutboxReconcilerTest`, `FirestoreTaskRepositoryTest`, ViewModels, Navigator) |
 | `.\gradlew.bat lintDebug` | **Passed** | `0` errors (`abortOnError = true`) |
 | `.\gradlew.bat spotlessCheck` | **Passed** | Kotlin & Gradle Kotlin DSL formatting clean |
 | `.\gradlew.bat connectedDebugAndroidTest` | **Passed** | **59 tests passed, 0 failures, 0 skipped** on `Medium_Phone_API_37.0` (Room `MIGRATION_1_2`, `RoomSyncLocalStoreConflictTest`, `AccountIsolationIntegrationTest`, `SyncWorkerTest`, Compose screens, `MainNavigationTest`) |
-| `android analyze` (Debug & Shrunk Release APK) | **Passed** | Manifest hygiene, `7` permissions, `R8 Enabled=true`, `Full Mode=true`, `89.11%` Dex obfuscation (`5.12 MB` uncompressed Dex) |
+| `android analyze` (Debug & Shrunk Release APK) | **Passed** | Manifest hygiene, `9` merged permissions (with FCM `POST_NOTIFICATIONS` / `c2dm.RECEIVE`), `R8 Enabled=true`, `Full Mode=true`, `89.32%` Dex obfuscation (`5.31 MB` uncompressed Dex) |
 | Shrunk Release APK Emulator Check | **Passed** | Ephemerally signed R8 release APK verified on `emulator-5554`: Dashboard, Create Task persistence, Tasks, Settings, Account, Sync Status, `0` `AndroidRuntime` errors |
 | `firebase emulators:exec --only firestore --project demo-fieldops-lite "npm --prefix tests/firestore-rules test"` | **Passed** | **6 tests passed, 0 failures** (`firestore.rules` owner isolation, immutability, monotonic revisions, tombstone-only delete + owner-gated account-deletion erasure, composite pagination via Node `v26.15.1` + Firebase CLI `16.0.1`) |
 | `./gradlew detekt` | **Deferred** | Detekt 1.x (`1.23.8`) lacks Kotlin `2.3.20` support and 2.x is still alpha (`2.0.0-alpha.8`); deferred under [`AGENTS.md`](AGENTS.md) §4 stable-only policy |
@@ -126,7 +127,7 @@ GitHub Actions CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `spotl
 - **Best-effort background sync**: WorkManager runs under `NetworkType.CONNECTED` constraints with exponential backoff and does not guarantee immediate delivery when offline or under OS battery restrictions.
 - **Optional externalized release signing**: R8 code/resource optimization (`optimization { enable = true }`) and `bundleRelease` are active by default; release signing reads untracked local `keystore.properties` or `FIELDOPS_KEYSTORE_*` environment/CI secrets (unsigned when absent so clean checkouts stay secret-free — see [`specs/011-release-r8-distribution/quickstart.md`](specs/011-release-r8-distribution/quickstart.md)).
 - **In-app account deletion & Play Console requirements**: Authenticated users can permanently delete their account and cloud/local account data after current-password re-authentication (`Feature 012`, leaving `DeviceLocal` and other accounts untouched); public Play Console distribution still requires submitting reviewer demo credentials, a web account deletion URL, and Data Safety declarations (`Email address`, `User IDs`).
-- **No silent field auto-merge or team collaboration**: All detected task conflicts require explicit user selection; shared team workspaces, comments, and push notifications are out of scope.
+- **No silent field auto-merge or team collaboration**: All detected task conflicts require explicit user selection; shared team workspaces and task comments are out of scope (silent FCM sync wakeups in `Feature 014` require optional backend Cloud Functions trigger deployment per [`specs/014-appcheck-push-sync/quickstart.md`](specs/014-appcheck-push-sync/quickstart.md)).
 - **No `detekt` configured yet**: Deferred as noted above.
 
 ---
