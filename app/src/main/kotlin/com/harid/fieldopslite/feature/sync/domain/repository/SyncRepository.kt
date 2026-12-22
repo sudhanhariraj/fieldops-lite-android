@@ -17,4 +17,8 @@ interface SyncRepository {
     suspend fun syncNow(): AppOutcome<SyncRunOutcome, SyncError>
 
     fun scheduleBackgroundSyncIfNeeded()
+
+    suspend fun cancelAccountSync(ownerScope: OwnerScope.Account)
+
+    suspend fun clearAccountPartition(ownerScope: OwnerScope.Account): AppOutcome<Unit, SyncError>
 }

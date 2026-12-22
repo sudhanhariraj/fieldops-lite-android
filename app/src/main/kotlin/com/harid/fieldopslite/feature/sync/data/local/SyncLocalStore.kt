@@ -117,4 +117,6 @@ interface SyncLocalStore {
         newTaskId: String,
         now: Instant,
     ): AppOutcome<ConflictResolutionResult, ConflictResolutionError>
+
+    suspend fun clearAccountPartition(ownerScope: OwnerScope.Account)
 }

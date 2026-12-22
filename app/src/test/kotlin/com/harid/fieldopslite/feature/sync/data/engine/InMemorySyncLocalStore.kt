@@ -333,6 +333,17 @@ class InMemorySyncLocalStore : SyncLocalStore {
         }
     }
 
+    override suspend fun clearAccountPartition(ownerScope: OwnerScope.Account) {
+        val ownerKey = OwnerScopeMapper.toStorageKey(ownerScope)
+        tasks.keys.removeAll { it.first == ownerKey }
+        pending.entries.removeAll { it.value.ownerScope == ownerScope }
+        conflicts.keys.removeAll { it.first == ownerKey }
+        metadataByOwner.remove(ownerKey)
+        tasksVersion.value += 1
+        conflictsVersion.value += 1
+        metadataVersion.value += 1
+    }
+
     private fun pendingToTaskFallback(pending: PendingChange, now: Instant): Task = Task(
         id = pending.taskId,
         ownerScope = pending.ownerScope,

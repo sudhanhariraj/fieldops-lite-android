@@ -62,4 +62,7 @@ interface PendingChangeDao {
 
     @Query("DELETE FROM pending_changes WHERE operation_id = :operationId")
     suspend fun deleteByOperationId(operationId: String)
+
+    @Query("DELETE FROM pending_changes WHERE owner_key = :ownerKey")
+    suspend fun deleteAllForOwner(ownerKey: String)
 }

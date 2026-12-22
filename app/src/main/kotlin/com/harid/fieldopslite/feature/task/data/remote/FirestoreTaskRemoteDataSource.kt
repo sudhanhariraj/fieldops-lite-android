@@ -5,6 +5,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
@@ -346,4 +347,33 @@ constructor(
         ownerId: String,
         taskId: String,
     ): DocumentReference = tasksCollection(firestore, ownerId).document(taskId)
+
+    override suspend fun deleteAllUserData(ownerId: String): AppOutcome<Unit, RemoteTaskError> = executeRemote(ownerId) { firestore ->
+        val userDocRef = firestore.collection(RemoteTaskFields.COLLECTION_USERS).document(ownerId)
+        userDocRef.set(
+            mapOf(
+                RemoteTaskFields.OWNER_ID to ownerId,
+                "accountDeletionPending" to true,
+                "requestedAt" to FieldValue.serverTimestamp(),
+            ),
+        ).await()
+
+        while (true) {
+            val snap = tasksCollection(firestore, ownerId)
+                .limit(DELETE_BATCH_SIZE)
+                .get(Source.SERVER)
+                .await()
+            if (snap.isEmpty) break
+            val batch = firestore.batch()
+            snap.documents.forEach { batch.delete(it.reference) }
+            batch.commit().await()
+        }
+
+        userDocRef.delete().await()
+        AppOutcome.Success(Unit)
+    }
+
+    private companion object {
+        const val DELETE_BATCH_SIZE = 200L
+    }
 }

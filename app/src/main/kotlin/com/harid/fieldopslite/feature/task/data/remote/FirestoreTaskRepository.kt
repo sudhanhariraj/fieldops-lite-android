@@ -134,4 +134,12 @@ constructor(
             pageSize = validPageSize,
         )
     }
+
+    override suspend fun deleteAllUserData(ownerId: String): AppOutcome<Unit, RemoteTaskError> {
+        val validOwner = when (val result = validator.validateOwnerId(ownerId)) {
+            is AppOutcome.Success -> result.value
+            is AppOutcome.Failure -> return result
+        }
+        return remoteDataSource.deleteAllUserData(validOwner)
+    }
 }

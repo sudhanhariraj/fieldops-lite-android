@@ -45,6 +45,11 @@ constructor(
         )
     }
 
+    override fun cancelSyncForAccount(ownerScope: OwnerScope.Account) {
+        val ownerKey = OwnerScopeMapper.toStorageKey(ownerScope)
+        WorkManager.getInstance(context).cancelUniqueWork(uniqueWorkName(ownerKey))
+    }
+
     companion object {
         private const val SYNC_WORK_TAG = "fieldops_sync"
         private const val INITIAL_BACKOFF_SECONDS = 30L

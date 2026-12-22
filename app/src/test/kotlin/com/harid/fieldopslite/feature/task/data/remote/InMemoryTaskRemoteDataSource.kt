@@ -209,6 +209,12 @@ class InMemoryTaskRemoteDataSource(
         )
     }
 
+    override suspend fun deleteAllUserData(ownerId: String): AppOutcome<Unit, RemoteTaskError> {
+        guardAccess(ownerId)?.let { return AppOutcome.Failure(it) }
+        recordsByOwner.remove(ownerId)
+        return AppOutcome.Success(Unit)
+    }
+
     private fun guardAccess(requestedOwnerId: String): RemoteTaskError? {
         if (!isConfigured) return RemoteTaskError.FirebaseNotConfigured
         nextForcedError?.let { error ->

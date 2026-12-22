@@ -8,4 +8,6 @@ import com.harid.fieldopslite.feature.task.domain.model.OwnerScope
  */
 fun interface SyncScheduleTrigger {
     fun scheduleSyncForAccount(ownerScope: OwnerScope.Account)
+
+    fun cancelSyncForAccount(ownerScope: OwnerScope.Account) {}
 }

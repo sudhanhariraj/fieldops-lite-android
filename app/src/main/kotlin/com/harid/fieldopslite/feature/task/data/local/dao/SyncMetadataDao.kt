@@ -16,4 +16,7 @@ interface SyncMetadataDao {
 
     @Upsert
     suspend fun upsert(entity: SyncMetadataEntity)
+
+    @Query("DELETE FROM sync_metadata WHERE owner_key = :ownerKey")
+    suspend fun deleteByOwner(ownerKey: String)
 }

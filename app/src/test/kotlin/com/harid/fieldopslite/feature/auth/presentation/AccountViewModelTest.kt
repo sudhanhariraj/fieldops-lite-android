@@ -8,6 +8,7 @@ import com.harid.fieldopslite.feature.auth.domain.FakeAuthRepository
 import com.harid.fieldopslite.feature.auth.domain.model.AccountIdentity
 import com.harid.fieldopslite.feature.auth.domain.model.AuthError
 import com.harid.fieldopslite.feature.auth.domain.model.AuthSession
+import com.harid.fieldopslite.feature.auth.domain.usecase.DeleteAccountUseCase
 import com.harid.fieldopslite.feature.auth.domain.usecase.GetAuthConfigurationStatusUseCase
 import com.harid.fieldopslite.feature.auth.domain.usecase.ObserveAuthSessionUseCase
 import com.harid.fieldopslite.feature.auth.domain.usecase.RegisterWithEmailUseCase
@@ -16,10 +17,14 @@ import com.harid.fieldopslite.feature.auth.domain.usecase.SignInWithEmailUseCase
 import com.harid.fieldopslite.feature.auth.domain.usecase.SignOutUseCase
 import com.harid.fieldopslite.feature.auth.domain.validation.AuthValidator
 import com.harid.fieldopslite.feature.auth.presentation.mapper.toUiText
+import com.harid.fieldopslite.feature.sync.domain.FakeSyncRepository
+import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveConflictsUseCase
 import com.harid.fieldopslite.feature.task.domain.FakeTaskOutboxRepository
+import com.harid.fieldopslite.feature.task.domain.FakeTaskRemoteRepository
 import com.harid.fieldopslite.feature.task.domain.model.OwnerScope
 import com.harid.fieldopslite.feature.task.domain.model.PendingChange
 import com.harid.fieldopslite.feature.task.domain.model.PendingOperationType
+import com.harid.fieldopslite.feature.task.domain.model.RemoteTaskRecord
 import com.harid.fieldopslite.feature.task.domain.model.TaskPriority
 import com.harid.fieldopslite.feature.task.domain.model.TaskStatus
 import com.harid.fieldopslite.feature.task.domain.usecase.GetActiveOwnerScopeUseCase
@@ -45,6 +50,8 @@ class AccountViewModelTest {
 
     private val authRepository = FakeAuthRepository()
     private val outboxRepository = FakeTaskOutboxRepository()
+    private val taskRemoteRepository = FakeTaskRemoteRepository()
+    private val syncRepository = FakeSyncRepository()
     private val validator = AuthValidator()
 
     private fun createViewModel(): AccountViewModel {
@@ -56,8 +63,10 @@ class AccountViewModelTest {
             registerWithEmail = RegisterWithEmailUseCase(authRepository, validator),
             sendPasswordResetEmail = SendPasswordResetEmailUseCase(authRepository, validator),
             signOut = SignOutUseCase(authRepository),
+            deleteAccount = DeleteAccountUseCase(authRepository, taskRemoteRepository, syncRepository, validator),
             getActiveOwnerScope = GetActiveOwnerScopeUseCase(ownerScopeProvider),
             observePendingChanges = ObservePendingChangesUseCase(outboxRepository, TaskValidator()),
+            observeConflicts = ObserveConflictsUseCase(syncRepository),
         )
     }
 
@@ -197,6 +206,100 @@ class AccountViewModelTest {
                 outboxRepository.getPendingChanges(OwnerScope.Account("uid-alice"))
                     as com.harid.fieldopslite.core.common.AppOutcome.Success
                 ).value.size,
+        )
+    }
+
+    @Test
+    fun `FR-001 FR-002 FR-004 delete account confirms warnings, validates password, handles errors, and completes`() = runTest {
+        val alice = AccountIdentity("uid-alice", "alice@fieldops.com")
+        authRepository.setSession(AuthSession.Authenticated(alice))
+        outboxRepository.setPendingChanges(
+            listOf(samplePendingChange("op-1", OwnerScope.Account("uid-alice"), 1L)),
+        )
+        syncRepository.conflictsFlow.value = com.harid.fieldopslite.core.common.AppOutcome.Success(
+            listOf(
+                com.harid.fieldopslite.feature.sync.domain.model.ConflictSnapshot(
+                    conflictId = "c-1",
+                    ownerScope = OwnerScope.Account("uid-alice"),
+                    taskId = "task-1",
+                    localTask = com.harid.fieldopslite.feature.task.domain.model.Task(
+                        id = "task-1",
+                        ownerScope = OwnerScope.Account("uid-alice"),
+                        title = "Local",
+                        description = "",
+                        priority = TaskPriority.MEDIUM,
+                        status = TaskStatus.TODO,
+                        dueDate = null,
+                        createdAt = Instant.parse("2026-12-20T12:00:00Z"),
+                        updatedAt = Instant.parse("2026-12-20T12:00:00Z"),
+                        deletedAt = null,
+                        revision = 1L,
+                    ),
+                    remoteRecord = RemoteTaskRecord(
+                        task = com.harid.fieldopslite.feature.task.domain.model.Task(
+                            id = "task-1",
+                            ownerScope = OwnerScope.Account("uid-alice"),
+                            title = "Remote",
+                            description = "",
+                            priority = TaskPriority.MEDIUM,
+                            status = TaskStatus.TODO,
+                            dueDate = null,
+                            createdAt = Instant.parse("2026-12-20T12:00:00Z"),
+                            updatedAt = Instant.parse("2026-12-20T12:05:00Z"),
+                            deletedAt = null,
+                            revision = 2L,
+                        ),
+                        serverUpdatedAt = Instant.parse("2026-12-20T12:05:00Z"),
+                        lastOperationId = "op-remote",
+                    ),
+                    detectedAt = Instant.parse("2026-12-20T12:06:00Z"),
+                ),
+            ),
+        )
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertEquals(1, viewModel.uiState.value.pendingChangeCount)
+        assertEquals(1, viewModel.uiState.value.conflictCount)
+
+        viewModel.onEvent(AccountUiEvent.RequestDeleteAccount)
+        assertTrue(viewModel.uiState.value.showDeleteAccountDialog)
+
+        // Blank password rejected inline
+        viewModel.onEvent(AccountUiEvent.ConfirmDeleteAccount)
+        advanceUntilIdle()
+        assertEquals(
+            UiText.Resource(R.string.error_auth_blank_password),
+            viewModel.uiState.value.deletePasswordError,
+        )
+        assertTrue(viewModel.uiState.value.showDeleteAccountDialog)
+
+        // Wrong password surfaces cleanly without closing dialog or clearing partition
+        authRepository.forcedReauthError = AuthError.InvalidCredentials
+        viewModel.onEvent(AccountUiEvent.DeletePasswordChanged("wrongpass"))
+        viewModel.onEvent(AccountUiEvent.ToggleDeletePasswordVisibility)
+        assertTrue(viewModel.uiState.value.isDeletePasswordVisible)
+        viewModel.onEvent(AccountUiEvent.ConfirmDeleteAccount)
+        advanceUntilIdle()
+        assertEquals(
+            UiText.Resource(R.string.error_auth_invalid_credentials),
+            viewModel.uiState.value.deleteError,
+        )
+        assertTrue(viewModel.uiState.value.showDeleteAccountDialog)
+        assertEquals(0, syncRepository.clearedPartitions.size)
+
+        // Valid deletion succeeds and transitions cleanly back to Unauthenticated / DeviceLocal
+        authRepository.forcedReauthError = null
+        viewModel.onEvent(AccountUiEvent.DeletePasswordChanged("secret123"))
+        viewModel.onEvent(AccountUiEvent.ConfirmDeleteAccount)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.showDeleteAccountDialog)
+        assertEquals(AuthSession.Unauthenticated, viewModel.uiState.value.session)
+        assertEquals(listOf("uid-alice"), taskRemoteRepository.deleteAllOwners)
+        assertEquals(listOf(OwnerScope.Account("uid-alice")), syncRepository.clearedPartitions)
+        assertEquals(
+            UiText.Resource(R.string.auth_delete_success_message),
+            viewModel.uiState.value.statusMessage,
         )
     }
 

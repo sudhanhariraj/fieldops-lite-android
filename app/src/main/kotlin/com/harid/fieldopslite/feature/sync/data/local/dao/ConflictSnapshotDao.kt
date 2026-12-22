@@ -31,4 +31,7 @@ interface ConflictSnapshotDao {
         ownerKey: String,
         taskId: String,
     )
+
+    @Query("DELETE FROM task_conflicts WHERE owner_key = :ownerKey")
+    suspend fun deleteAllForOwner(ownerKey: String)
 }

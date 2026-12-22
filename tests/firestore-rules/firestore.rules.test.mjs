@@ -224,4 +224,37 @@ describe("FieldOps Lite Firestore Security Rules (FR-008, FR-010, FR-012, US3)",
     const secondSnap = await assertSucceeds(getDocs(secondPageQuery));
     assert.equal(secondSnap.docs.length, 1);
   });
+
+  it("Feature 012 FR-003 FR-005 permits task deletion only when owner has accountDeletionPending marker", async () => {
+    const userADb = testEnv.authenticatedContext("user-a").firestore();
+    const userBDb = testEnv.authenticatedContext("user-b").firestore();
+    const taskRef = doc(userADb, "users/user-a/tasks/task-del");
+    const markerRef = doc(userADb, "users/user-a");
+
+    await assertSucceeds(setDoc(taskRef, validTaskPayload("user-a", "task-del")));
+
+    // Normal hard-delete without pending account deletion marker remains denied
+    await assertFails(deleteDoc(taskRef));
+
+    // Cross-user cannot create or delete user-a's account deletion marker
+    await assertFails(
+      setDoc(doc(userBDb, "users/user-a"), {
+        ownerId: "user-a",
+        accountDeletionPending: true,
+        requestedAt: serverTimestamp(),
+      }),
+    );
+
+    // Owner writes valid accountDeletionPending marker, deletes task, then removes marker
+    await assertSucceeds(
+      setDoc(markerRef, {
+        ownerId: "user-a",
+        accountDeletionPending: true,
+        requestedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(deleteDoc(doc(userBDb, "users/user-a/tasks/task-del")));
+    await assertSucceeds(deleteDoc(taskRef));
+    await assertSucceeds(deleteDoc(markerRef));
+  });
 });

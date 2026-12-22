@@ -403,6 +403,18 @@ constructor(
         }
     }
 
+    override suspend fun clearAccountPartition(ownerScope: OwnerScope.Account) {
+        val ownerKey = OwnerScopeMapper.toStorageKey(ownerScope)
+        withContext(dispatcherProvider.io) {
+            database.withTransaction {
+                conflictSnapshotDao.deleteAllForOwner(ownerKey)
+                pendingChangeDao.deleteAllForOwner(ownerKey)
+                syncMetadataDao.deleteByOwner(ownerKey)
+                taskDao.deleteAllForOwner(ownerKey)
+            }
+        }
+    }
+
     private fun SyncMetadataEntity.toSnapshot(): SyncMetadataSnapshot {
         val status = runCatching { SyncMetadataStatus.valueOf(lastSyncStatus) }
             .getOrDefault(SyncMetadataStatus.IDLE)

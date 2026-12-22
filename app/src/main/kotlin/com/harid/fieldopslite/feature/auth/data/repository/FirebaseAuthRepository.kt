@@ -38,5 +38,9 @@ constructor(
 
     override suspend fun signOut(): AppOutcome<Unit, AuthError> = remoteDataSource.signOut()
 
+    override suspend fun reauthenticateWithPassword(password: String): AppOutcome<Unit, AuthError> = remoteDataSource.reauthenticateWithPassword(password)
+
+    override suspend fun deleteCurrentUser(): AppOutcome<Unit, AuthError> = remoteDataSource.deleteCurrentUser()
+
     override suspend fun refreshSession(): AppOutcome<AuthSession, AuthError> = remoteDataSource.reloadCurrentUser()
 }

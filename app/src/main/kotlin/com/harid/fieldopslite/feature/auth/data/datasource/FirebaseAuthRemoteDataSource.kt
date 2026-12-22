@@ -2,6 +2,7 @@ package com.harid.fieldopslite.feature.auth.data.datasource
 
 import android.content.Context
 import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.harid.fieldopslite.core.common.AppOutcome
@@ -128,6 +129,40 @@ constructor(
             throw e
         } catch (e: Exception) {
             AppOutcome.Failure(errorMapper.map(e))
+        }
+    }
+
+    override suspend fun reauthenticateWithPassword(password: String): AppOutcome<Unit, AuthError> {
+        val auth = resolveFirebaseAuth() ?: return AppOutcome.Failure(AuthError.FirebaseNotConfigured)
+        val user = auth.currentUser ?: return AppOutcome.Failure(AuthError.AccountNotFound)
+        val email = user.email?.takeIf { it.isNotBlank() }
+            ?: return AppOutcome.Failure(AuthError.AccountNotFound)
+        return withContext(dispatcherProvider.io) {
+            try {
+                user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
+                expiredEmailState.value = null
+                AppOutcome.Success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppOutcome.Failure(errorMapper.map(e))
+            }
+        }
+    }
+
+    override suspend fun deleteCurrentUser(): AppOutcome<Unit, AuthError> {
+        val auth = resolveFirebaseAuth() ?: return AppOutcome.Failure(AuthError.FirebaseNotConfigured)
+        val user = auth.currentUser ?: return AppOutcome.Failure(AuthError.AccountNotFound)
+        return withContext(dispatcherProvider.io) {
+            try {
+                user.delete().await()
+                expiredEmailState.value = null
+                AppOutcome.Success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppOutcome.Failure(errorMapper.map(e))
+            }
         }
     }
 

@@ -281,5 +281,48 @@ class FirestoreTaskRepositoryTest {
         )
     }
 
+    @Test
+    fun `FR-003 FR-005 FR-006 deleteAllUserData erases only owner tasks and fails safely if unconfigured`() = runTest {
+        repository.createTask(
+            RemoteCreateTaskRequest(
+                ownerId = "user-a",
+                taskId = "t-a1",
+                operationId = "op-a1",
+                draft = TaskDraft(title = "Task A1", priority = TaskPriority.MEDIUM),
+                clientCreatedAt = initialTime,
+                clientUpdatedAt = initialTime,
+            ),
+        ).requireSuccess()
+        dataSource.seedRecord(
+            RemoteTaskRecord(
+                task = com.harid.fieldopslite.feature.task.domain.model.Task(
+                    id = "t-b1",
+                    ownerScope = com.harid.fieldopslite.feature.task.domain.model.OwnerScope.Account("user-b"),
+                    title = "Task B1",
+                    description = "",
+                    priority = TaskPriority.LOW,
+                    status = TaskStatus.TODO,
+                    dueDate = null,
+                    createdAt = initialTime,
+                    updatedAt = initialTime,
+                    deletedAt = null,
+                    revision = 1L,
+                ),
+                serverUpdatedAt = initialTime,
+                lastOperationId = "op-b1",
+            ),
+        )
+
+        assertEquals(AppOutcome.Success(Unit), repository.deleteAllUserData("user-a"))
+        assertEquals(0, dataSource.rawCount("user-a"))
+        assertEquals(1, dataSource.rawCount("user-b"))
+
+        dataSource.isConfigured = false
+        assertEquals(
+            AppOutcome.Failure(RemoteTaskError.FirebaseNotConfigured),
+            repository.deleteAllUserData("user-a"),
+        )
+    }
+
     private fun <T, E> AppOutcome<T, E>.requireSuccess(): T = (this as AppOutcome.Success<T>).value
 }
