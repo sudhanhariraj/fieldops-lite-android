@@ -57,6 +57,23 @@ service cloud.firestore {
         && data.createdAt == resource.data.createdAt;
     }
 
+    function isValidAccountDeletionMarker(userId) {
+      let data = request.resource.data;
+      return data.keys().hasAll(['ownerId', 'accountDeletionPending', 'requestedAt'])
+        && data.keys().hasOnly(['ownerId', 'accountDeletionPending', 'requestedAt'])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.accountDeletionPending is bool
+        && data.accountDeletionPending == true
+        && data.requestedAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidAccountDeletionMarker(userId);
+      allow delete: if isOwner(userId);
+    }
+
     match /users/{userId}/tasks/{taskId} {
       allow read: if isOwner(userId);
 
@@ -71,8 +88,11 @@ service cloud.firestore {
         && preservesImmutableIdentity()
         && request.resource.data.revision == resource.data.revision + 1;
 
-      // Remote deletions MUST be written as tombstones; hard deletes are forbidden.
-      allow delete: if false;
+      // Remote deletions MUST be written as tombstones; hard deletes are allowed only while
+      // the verified owner has marked their account for deletion.
+      allow delete: if isOwner(userId)
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.accountDeletionPending == true;
     }
 
     match /{document=**} {

@@ -141,4 +141,50 @@ class AccountScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
     }
+
+    @Test
+    fun signedInWithDeleteDialog_FR001_FR002_displaysIrreversibleWarningCountsPasswordAndActions() {
+        val activity = composeTestRule.activity
+        val events = mutableListOf<AccountUiEvent>()
+
+        composeTestRule.setContent {
+            FieldOpsLiteTheme {
+                AccountScreen(
+                    uiState = AccountUiState(
+                        isLoading = false,
+                        isFirebaseConfigured = true,
+                        session = AuthSession.Authenticated(
+                            AccountIdentity("uid-a", "alice@fieldops.com"),
+                        ),
+                        pendingChangeCount = 2,
+                        conflictCount = 1,
+                        showDeleteAccountDialog = true,
+                        deletePassword = "secret",
+                        deleteError = UiText.Resource(R.string.error_auth_network_unavailable),
+                    ),
+                    onEvent = events::add,
+                )
+            }
+        }
+
+        val pendingText = activity.resources.getQuantityString(R.plurals.auth_pending_changes_count, 2, 2)
+        val conflictText = activity.resources.getQuantityString(R.plurals.auth_conflict_count, 1, 1)
+        val pendingWarningText = activity.getString(R.string.auth_delete_pending_warning, pendingText)
+        val conflictWarningText = activity.getString(R.string.auth_delete_conflict_warning, conflictText)
+        composeTestRule.onNodeWithText(activity.getString(R.string.auth_delete_dialog_title)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(pendingWarningText).assertIsDisplayed()
+        composeTestRule.onNodeWithText(conflictWarningText).assertIsDisplayed()
+        composeTestRule.onNodeWithText(activity.getString(R.string.error_auth_network_unavailable)).assertIsDisplayed()
+
+        composeTestRule.onNodeWithText(activity.getString(R.string.auth_action_delete_confirm)).performClick()
+        composeTestRule.onNodeWithText(activity.getString(R.string.action_cancel)).performClick()
+
+        assertEquals(
+            listOf(
+                AccountUiEvent.ConfirmDeleteAccount,
+                AccountUiEvent.DismissDeleteAccountDialog,
+            ),
+            events,
+        )
+    }
 }

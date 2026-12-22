@@ -125,4 +125,58 @@ class OfflineSyncRepositoryTest {
         repo.scheduleBackgroundSyncIfNeeded()
         assertEquals(1, scheduledCount)
     }
+
+    @Test
+    fun `FR-003 FR-005 clearAccountPartition cancels sync and purges only deleted account rows`() = runTest {
+        val now = Instant.parse("2026-12-21T10:00:00Z")
+        val aliceScope = OwnerScope.Account("uid-a")
+        val bobScope = OwnerScope.Account("uid-b")
+        val authRepository = FakeAuthRepository(AuthSession.Authenticated(AccountIdentity("uid-a", "a@example.com")))
+        val outboxRepository = FakeTaskOutboxRepository()
+        val remoteRepository = FakeTaskRemoteRepository()
+        val localStore = InMemorySyncLocalStore()
+        val syncEngine = TaskSyncEngine(
+            authRepository = authRepository,
+            remoteRepository = remoteRepository,
+            localStore = localStore,
+            cursorCodec = RemoteCursorCodec(),
+            idGenerator = FakeIdGenerator(),
+            timeProvider = FakeTimeProvider(now),
+            dispatcherProvider = TestDispatcherProvider(),
+        )
+        val cancelledScopes = mutableListOf<OwnerScope.Account>()
+        val trigger = object : com.harid.fieldopslite.feature.task.domain.repository.SyncScheduleTrigger {
+            override fun scheduleSyncForAccount(ownerScope: OwnerScope.Account) {}
+
+            override fun cancelSyncForAccount(ownerScope: OwnerScope.Account) {
+                cancelledScopes += ownerScope
+            }
+        }
+        val repo = OfflineSyncRepository(
+            authRepository = authRepository,
+            outboxRepository = outboxRepository,
+            remoteRepository = remoteRepository,
+            localStore = localStore,
+            syncEngine = syncEngine,
+            scheduleTrigger = trigger,
+        )
+
+        val aliceTask = Task("t-a", aliceScope, "Alice", "", TaskPriority.MEDIUM, TaskStatus.TODO, null, now, now, null, 1L)
+        val bobTask = Task("t-b", bobScope, "Bob", "", TaskPriority.MEDIUM, TaskStatus.TODO, null, now, now, null, 1L)
+        val localTask = Task("t-local", OwnerScope.DeviceLocal, "Local", "", TaskPriority.MEDIUM, TaskStatus.TODO, null, now, now, null, 0L)
+        localStore.seedTask(aliceTask)
+        localStore.seedTask(bobTask)
+        localStore.seedTask(localTask)
+        localStore.saveSyncStatus(aliceScope, SyncMetadataStatus.SYNCED, null, now)
+        localStore.saveSyncStatus(bobScope, SyncMetadataStatus.SYNCED, null, now)
+
+        repo.cancelAccountSync(aliceScope)
+        assertEquals(listOf(aliceScope), cancelledScopes)
+
+        val result = repo.clearAccountPartition(aliceScope)
+        assertEquals(com.harid.fieldopslite.core.common.AppOutcome.Success(Unit), result)
+        assertEquals(0, localStore.allTasksFor(aliceScope).size)
+        assertEquals(1, localStore.allTasksFor(bobScope).size)
+        assertEquals(1, localStore.allTasksFor(OwnerScope.DeviceLocal).size)
+    }
 }

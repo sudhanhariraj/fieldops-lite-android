@@ -20,12 +20,16 @@ class FakeAuthRepository(
     var forcedRegisterError: AuthError? = null
     var forcedResetError: AuthError? = null
     var forcedSignOutError: AuthError? = null
+    var forcedReauthError: AuthError? = null
+    var forcedDeleteUserError: AuthError? = null
     var forcedRefreshResult: AppOutcome<AuthSession, AuthError>? = null
 
     val signInCalls = mutableListOf<Pair<String, String>>()
     val registerCalls = mutableListOf<Pair<String, String>>()
     val resetCalls = mutableListOf<String>()
+    val reauthenticateCalls = mutableListOf<String>()
     var signOutCallCount: Int = 0
+    var deleteUserCallCount: Int = 0
 
     override fun observeSession(): Flow<AuthSession> = sessionFlow.asStateFlow()
 
@@ -66,6 +70,19 @@ class FakeAuthRepository(
     override suspend fun signOut(): AppOutcome<Unit, AuthError> {
         signOutCallCount++
         forcedSignOutError?.let { return AppOutcome.Failure(it) }
+        sessionFlow.value = AuthSession.Unauthenticated
+        return AppOutcome.Success(Unit)
+    }
+
+    override suspend fun reauthenticateWithPassword(password: String): AppOutcome<Unit, AuthError> {
+        reauthenticateCalls += password
+        forcedReauthError?.let { return AppOutcome.Failure(it) }
+        return AppOutcome.Success(Unit)
+    }
+
+    override suspend fun deleteCurrentUser(): AppOutcome<Unit, AuthError> {
+        deleteUserCallCount++
+        forcedDeleteUserError?.let { return AppOutcome.Failure(it) }
         sessionFlow.value = AuthSession.Unauthenticated
         return AppOutcome.Success(Unit)
     }

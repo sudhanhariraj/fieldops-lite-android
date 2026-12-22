@@ -18,6 +18,7 @@ import com.harid.fieldopslite.feature.task.domain.model.PendingChange
 import com.harid.fieldopslite.feature.task.domain.repository.SyncScheduleTrigger
 import com.harid.fieldopslite.feature.task.domain.repository.TaskOutboxRepository
 import com.harid.fieldopslite.feature.task.domain.repository.TaskRemoteRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -114,6 +115,20 @@ constructor(
         if (session is AuthSession.Authenticated && remoteRepository.isConfigured) {
             scheduleTrigger.scheduleSyncForAccount(OwnerScope.Account(session.account.userId))
         }
+    }
+
+    override suspend fun cancelAccountSync(ownerScope: OwnerScope.Account) {
+        scheduleTrigger.cancelSyncForAccount(ownerScope)
+        syncEngine.awaitIdleForOwner(ownerScope.accountId)
+    }
+
+    override suspend fun clearAccountPartition(ownerScope: OwnerScope.Account): AppOutcome<Unit, SyncError> = try {
+        localStore.clearAccountPartition(ownerScope)
+        AppOutcome.Success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        AppOutcome.Failure(SyncError.StorageFailure)
     }
 
     private fun buildAuthenticatedSummary(

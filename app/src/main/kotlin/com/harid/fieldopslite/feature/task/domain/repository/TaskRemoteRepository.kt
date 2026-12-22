@@ -45,6 +45,8 @@ interface TaskRemoteRepository {
         pageSize: Int = DEFAULT_PAGE_SIZE,
     ): AppOutcome<RemoteSnapshotPage, RemoteTaskError>
 
+    suspend fun deleteAllUserData(ownerId: String): AppOutcome<Unit, RemoteTaskError>
+
     companion object {
         const val DEFAULT_PAGE_SIZE = 100
     }

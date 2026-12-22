@@ -32,8 +32,11 @@ open class FakeSyncRepository(
 
     var nextSyncOutcome: AppOutcome<SyncRunOutcome, SyncError> =
         AppOutcome.Success(SyncRunOutcome.NothingToSync)
+    var nextClearPartitionOutcome: AppOutcome<Unit, SyncError> = AppOutcome.Success(Unit)
     var syncCalls = 0
     var scheduleCalls = 0
+    val cancelledScopes = mutableListOf<OwnerScope.Account>()
+    val clearedPartitions = mutableListOf<OwnerScope.Account>()
 
     override fun observeSyncSummary(): Flow<SyncStateSummary> = summaryFlow.asStateFlow()
 
@@ -46,5 +49,16 @@ open class FakeSyncRepository(
 
     override fun scheduleBackgroundSyncIfNeeded() {
         scheduleCalls += 1
+    }
+
+    override suspend fun cancelAccountSync(ownerScope: OwnerScope.Account) {
+        cancelledScopes += ownerScope
+    }
+
+    override suspend fun clearAccountPartition(ownerScope: OwnerScope.Account): AppOutcome<Unit, SyncError> {
+        if (nextClearPartitionOutcome is AppOutcome.Success) {
+            clearedPartitions += ownerScope
+        }
+        return nextClearPartitionOutcome
     }
 }

@@ -135,6 +135,22 @@ fun AccountScreen(
             onDismiss = { onEvent(AccountUiEvent.DismissSignOutDialog) },
         )
     }
+
+    if (uiState.showDeleteAccountDialog) {
+        DeleteAccountWarningDialog(
+            pendingCount = uiState.pendingChangeCount,
+            conflictCount = uiState.conflictCount,
+            password = uiState.deletePassword,
+            isPasswordVisible = uiState.isDeletePasswordVisible,
+            passwordError = uiState.deletePasswordError,
+            deleteError = uiState.deleteError,
+            isDeleting = uiState.isDeletingAccount,
+            onPasswordChanged = { onEvent(AccountUiEvent.DeletePasswordChanged(it)) },
+            onTogglePasswordVisibility = { onEvent(AccountUiEvent.ToggleDeletePasswordVisibility) },
+            onConfirm = { onEvent(AccountUiEvent.ConfirmDeleteAccount) },
+            onDismiss = { onEvent(AccountUiEvent.DismissDeleteAccountDialog) },
+        )
+    }
 }
 
 @Composable
@@ -170,7 +186,9 @@ private fun AccountBody(
                     pendingChangeCount = uiState.pendingChangeCount,
                     generalError = uiState.generalError,
                     isSigningOut = uiState.isSigningOut,
+                    isDeletingAccount = uiState.isDeletingAccount,
                     onSignOutClick = { onEvent(AccountUiEvent.RequestSignOut) },
+                    onDeleteAccountClick = { onEvent(AccountUiEvent.RequestDeleteAccount) },
                 )
                 is AuthSession.SessionExpired,
                 AuthSession.Unauthenticated,
@@ -189,7 +207,9 @@ private fun AuthenticatedAccountSection(
     pendingChangeCount: Int,
     generalError: UiText?,
     isSigningOut: Boolean,
+    isDeletingAccount: Boolean,
     onSignOutClick: () -> Unit,
+    onDeleteAccountClick: () -> Unit,
 ) {
     FieldOpsSectionCard {
         Column(
@@ -292,13 +312,34 @@ private fun AuthenticatedAccountSection(
 
             OutlinedButton(
                 onClick = onSignOutClick,
-                enabled = !isSigningOut,
+                enabled = !isSigningOut && !isDeletingAccount,
                 shape = MaterialTheme.shapes.extraLarge,
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
             ) {
                 Text(text = stringResource(R.string.auth_action_sign_out))
+            }
+
+            OutlinedButton(
+                onClick = onDeleteAccountClick,
+                enabled = !isSigningOut && !isDeletingAccount,
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error,
+                ),
+                border = ButtonDefaults.outlinedButtonBorder(
+                    enabled = !isSigningOut && !isDeletingAccount,
+                ).copy(
+                    brush = androidx.compose.ui.graphics.SolidColor(
+                        MaterialTheme.colorScheme.error.copy(alpha = 0.5f),
+                    ),
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = FieldOpsDimens.MinTouchTarget),
+            ) {
+                Text(text = stringResource(R.string.auth_action_delete_account))
             }
         }
     }
@@ -717,6 +758,127 @@ private fun PendingSignOutWarningDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun DeleteAccountWarningDialog(
+    pendingCount: Int,
+    conflictCount: Int,
+    password: String,
+    isPasswordVisible: Boolean,
+    passwordError: UiText?,
+    deleteError: UiText?,
+    isDeleting: Boolean,
+    onPasswordChanged: (String) -> Unit,
+    onTogglePasswordVisibility: () -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { if (!isDeleting) onDismiss() },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        title = { Text(text = stringResource(R.string.auth_delete_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(FieldOpsDimens.SpacingSm)) {
+                Text(
+                    text = stringResource(R.string.auth_delete_dialog_warning),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (pendingCount > 0) {
+                    val countText = pluralStringResource(
+                        R.plurals.auth_pending_changes_count,
+                        pendingCount,
+                        pendingCount,
+                    )
+                    Text(
+                        text = stringResource(R.string.auth_delete_pending_warning, countText),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (conflictCount > 0) {
+                    val conflictText = pluralStringResource(
+                        R.plurals.auth_conflict_count,
+                        conflictCount,
+                        conflictCount,
+                    )
+                    Text(
+                        text = stringResource(R.string.auth_delete_conflict_warning, conflictText),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (deleteError != null) {
+                    Text(
+                        text = deleteError.asString(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                TextField(
+                    value = password,
+                    onValueChange = onPasswordChanged,
+                    label = { Text(text = stringResource(R.string.auth_password_label)) },
+                    placeholder = { Text(text = stringResource(R.string.auth_password_placeholder)) },
+                    isError = passwordError != null,
+                    supportingText = passwordError?.let { msg -> { Text(text = msg.asString()) } },
+                    singleLine = true,
+                    enabled = !isDeleting,
+                    visualTransformation = if (isPasswordVisible) {
+                        androidx.compose.ui.text.input.VisualTransformation.None
+                    } else {
+                        androidx.compose.ui.text.input.PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = onTogglePasswordVisibility, enabled = !isDeleting) {
+                            Icon(
+                                painter = painterResource(
+                                    if (isPasswordVisible) R.drawable.ic_visibility_off else R.drawable.ic_visibility,
+                                ),
+                                contentDescription = stringResource(
+                                    if (isPasswordVisible) R.string.auth_cd_hide_password else R.string.auth_cd_show_password,
+                                ),
+                            )
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { onConfirm() }),
+                    shape = MaterialTheme.shapes.large,
+                    colors = accountInputColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = !isDeleting,
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (isDeleting) R.string.auth_action_deleting else R.string.auth_action_delete_confirm,
+                    ),
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isDeleting,
+            ) {
                 Text(text = stringResource(R.string.action_cancel))
             }
         },

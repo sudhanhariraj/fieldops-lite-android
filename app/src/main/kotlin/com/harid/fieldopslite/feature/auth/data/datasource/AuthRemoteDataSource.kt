@@ -28,5 +28,9 @@ interface AuthRemoteDataSource {
 
     suspend fun signOut(): AppOutcome<Unit, AuthError>
 
+    suspend fun reauthenticateWithPassword(password: String): AppOutcome<Unit, AuthError>
+
+    suspend fun deleteCurrentUser(): AppOutcome<Unit, AuthError>
+
     suspend fun reloadCurrentUser(): AppOutcome<AuthSession, AuthError>
 }

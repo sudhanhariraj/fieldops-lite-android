@@ -144,4 +144,42 @@ class RoomSyncLocalStoreConflictTest {
             secondAttempt,
         )
     }
+
+    @Test
+    fun clearAccountPartition_FR003_FR005_deletesOnlyTargetAccountWhilePreservingDeviceLocalAndOtherAccount() = kotlinx.coroutines.test.runTest {
+        val now = Instant.parse("2026-12-22T10:00:00Z")
+        val alice = OwnerScope.Account("uid-a")
+        val bob = OwnerScope.Account("uid-b")
+        val aliceKey = OwnerScopeMapper.toStorageKey(alice)
+        val bobKey = OwnerScopeMapper.toStorageKey(bob)
+        val localKey = OwnerScopeMapper.toStorageKey(OwnerScope.DeviceLocal)
+
+        val aliceTask = Task("task-a", alice, "Alice", "", TaskPriority.MEDIUM, TaskStatus.TODO, null, now, now, null, 1L)
+        val bobTask = Task("task-b", bob, "Bob", "", TaskPriority.MEDIUM, TaskStatus.TODO, null, now, now, null, 1L)
+        val localTask = Task("task-local", OwnerScope.DeviceLocal, "Local", "", TaskPriority.MEDIUM, TaskStatus.TODO, null, now, now, null, 0L)
+
+        database.taskDao().upsertTask(aliceTask.toEntity())
+        database.taskDao().upsertTask(bobTask.toEntity())
+        database.taskDao().upsertTask(localTask.toEntity())
+        store.recordConflictAndClearOutbox(
+            ownerScope = alice,
+            conflictId = "conf-a",
+            operationIdToClear = null,
+            remoteRecord = RemoteTaskRecord(aliceTask.copy(title = "Remote A", revision = 2L), now, "op-r"),
+            detectedAt = now,
+        )
+        store.saveSyncStatus(alice, SyncMetadataStatus.SYNCED, null, now)
+        store.saveSyncStatus(bob, SyncMetadataStatus.SYNCED, null, now)
+
+        store.clearAccountPartition(alice)
+
+        assertTrue(database.taskDao().getAllTasksForOwner(aliceKey).isEmpty())
+        assertTrue(database.pendingChangeDao().getByOwner(aliceKey).isEmpty())
+        assertEquals(null, database.syncMetadataDao().getByOwner(aliceKey))
+        assertEquals(null, store.hasConflict(alice, "task-a").let { if (it) "present" else null })
+
+        assertEquals(1, database.taskDao().getAllTasksForOwner(bobKey).size)
+        assertEquals(1, database.taskDao().getAllTasksForOwner(localKey).size)
+        assertEquals(bobKey, database.syncMetadataDao().getByOwner(bobKey)?.ownerKey)
+    }
 }

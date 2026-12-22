@@ -22,10 +22,12 @@ class FakeTaskRemoteRepository(
     var nextDeleteOutcome: AppOutcome<RemoteMutationOutcome, RemoteTaskError>? = null
     var nextFetchChangesOutcome: AppOutcome<RemoteChangePage, RemoteTaskError>? = null
     var nextFetchAllOutcome: AppOutcome<RemoteSnapshotPage, RemoteTaskError>? = null
+    var nextDeleteAllOutcome: AppOutcome<Unit, RemoteTaskError> = AppOutcome.Success(Unit)
 
     val createRequests = mutableListOf<RemoteCreateTaskRequest>()
     val updateRequests = mutableListOf<RemoteUpdateTaskRequest>()
     val deleteRequests = mutableListOf<RemoteDeleteTaskRequest>()
+    val deleteAllOwners = mutableListOf<String>()
     var lastRetentionHorizonDays: Int? = null
 
     override suspend fun createTask(
@@ -73,4 +75,9 @@ class FakeTaskRemoteRepository(
     ): AppOutcome<RemoteSnapshotPage, RemoteTaskError> = nextFetchAllOutcome ?: AppOutcome.Success(
         RemoteSnapshotPage(records = emptyList(), nextPageToken = null, hasMore = false),
     )
+
+    override suspend fun deleteAllUserData(ownerId: String): AppOutcome<Unit, RemoteTaskError> {
+        deleteAllOwners += ownerId
+        return nextDeleteAllOutcome
+    }
 }

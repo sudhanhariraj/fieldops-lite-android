@@ -44,4 +44,6 @@ interface TaskRemoteDataSource {
         pageToken: String?,
         pageSize: Int,
     ): AppOutcome<RemoteSnapshotPage, RemoteTaskError>
+
+    suspend fun deleteAllUserData(ownerId: String): AppOutcome<Unit, RemoteTaskError>
 }

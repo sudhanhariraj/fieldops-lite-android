@@ -6,6 +6,7 @@ import com.harid.fieldopslite.R
 import com.harid.fieldopslite.core.common.AppOutcome
 import com.harid.fieldopslite.feature.auth.domain.model.AuthError
 import com.harid.fieldopslite.feature.auth.domain.model.AuthSession
+import com.harid.fieldopslite.feature.auth.domain.usecase.DeleteAccountUseCase
 import com.harid.fieldopslite.feature.auth.domain.usecase.GetAuthConfigurationStatusUseCase
 import com.harid.fieldopslite.feature.auth.domain.usecase.ObserveAuthSessionUseCase
 import com.harid.fieldopslite.feature.auth.domain.usecase.RegisterWithEmailUseCase
@@ -13,6 +14,7 @@ import com.harid.fieldopslite.feature.auth.domain.usecase.SendPasswordResetEmail
 import com.harid.fieldopslite.feature.auth.domain.usecase.SignInWithEmailUseCase
 import com.harid.fieldopslite.feature.auth.domain.usecase.SignOutUseCase
 import com.harid.fieldopslite.feature.auth.presentation.mapper.toUiText
+import com.harid.fieldopslite.feature.sync.domain.usecase.ObserveConflictsUseCase
 import com.harid.fieldopslite.feature.task.domain.model.OwnerScope
 import com.harid.fieldopslite.feature.task.domain.usecase.GetActiveOwnerScopeUseCase
 import com.harid.fieldopslite.feature.task.domain.usecase.ObservePendingChangesUseCase
@@ -45,8 +47,10 @@ constructor(
     private val registerWithEmail: RegisterWithEmailUseCase,
     private val sendPasswordResetEmail: SendPasswordResetEmailUseCase,
     private val signOut: SignOutUseCase,
+    private val deleteAccount: DeleteAccountUseCase,
     private val getActiveOwnerScope: GetActiveOwnerScopeUseCase,
     private val observePendingChanges: ObservePendingChangesUseCase,
+    private val observeConflicts: ObserveConflictsUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         AccountUiState(
@@ -69,10 +73,19 @@ constructor(
             }
         }
 
+        val conflictCountFlow = getActiveOwnerScope().flatMapLatest { scope ->
+            when (scope) {
+                is OwnerScope.Account -> observeConflicts(scope).map { outcome ->
+                    (outcome as? AppOutcome.Success)?.value?.size ?: 0
+                }
+                OwnerScope.DeviceLocal -> flowOf(0)
+            }
+        }
+
         viewModelScope.launch {
-            combine(observeAuthSession(), pendingCountFlow) { session, pendingCount ->
-                session to pendingCount
-            }.collect { (session, pendingCount) ->
+            combine(observeAuthSession(), pendingCountFlow, conflictCountFlow) { session, pendingCount, conflictCount ->
+                Triple(session, pendingCount, conflictCount)
+            }.collect { (session, pendingCount, conflictCount) ->
                 _uiState.update { current ->
                     val prefilledEmail = if (
                         current.email.isBlank() &&
@@ -88,6 +101,7 @@ constructor(
                         isFirebaseConfigured = getAuthConfigurationStatus(),
                         session = session,
                         pendingChangeCount = pendingCount,
+                        conflictCount = conflictCount,
                         email = prefilledEmail,
                     )
                 }
@@ -143,6 +157,35 @@ constructor(
             }
             AccountUiEvent.DismissSignOutDialog -> _uiState.update {
                 it.copy(showPendingSignOutDialog = false)
+            }
+            AccountUiEvent.RequestDeleteAccount -> _uiState.update {
+                it.copy(
+                    showDeleteAccountDialog = true,
+                    deletePassword = "",
+                    isDeletePasswordVisible = false,
+                    deletePasswordError = null,
+                    deleteError = null,
+                )
+            }
+            is AccountUiEvent.DeletePasswordChanged -> _uiState.update {
+                it.copy(deletePassword = event.value, deletePasswordError = null, deleteError = null)
+            }
+            AccountUiEvent.ToggleDeletePasswordVisibility -> _uiState.update {
+                it.copy(isDeletePasswordVisible = !it.isDeletePasswordVisible)
+            }
+            AccountUiEvent.ConfirmDeleteAccount -> performDeleteAccount()
+            AccountUiEvent.DismissDeleteAccountDialog -> _uiState.update {
+                if (it.isDeletingAccount) {
+                    it
+                } else {
+                    it.copy(
+                        showDeleteAccountDialog = false,
+                        deletePassword = "",
+                        isDeletePasswordVisible = false,
+                        deletePasswordError = null,
+                        deleteError = null,
+                    )
+                }
             }
             AccountUiEvent.DismissStatusMessage -> _uiState.update {
                 it.copy(statusMessage = null)
@@ -268,6 +311,45 @@ constructor(
                         showPendingSignOutDialog = false,
                         generalError = outcome.error.toUiText(),
                     )
+                }
+            }
+        }
+    }
+
+    private fun performDeleteAccount() {
+        val snapshot = _uiState.value
+        if (snapshot.isDeletingAccount || snapshot.isSigningOut) return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isDeletingAccount = true,
+                    deletePasswordError = null,
+                    deleteError = null,
+                    generalError = null,
+                )
+            }
+            when (val outcome = deleteAccount(snapshot.deletePassword)) {
+                is AppOutcome.Success -> _uiState.update {
+                    it.copy(
+                        isDeletingAccount = false,
+                        showDeleteAccountDialog = false,
+                        deletePassword = "",
+                        isDeletePasswordVisible = false,
+                        deletePasswordError = null,
+                        deleteError = null,
+                        password = "",
+                        confirmPassword = "",
+                        statusMessage = UiText.Resource(R.string.auth_delete_success_message),
+                    )
+                }
+                is AppOutcome.Failure -> _uiState.update { current ->
+                    val mapped = outcome.error.toUiText()
+                    if (outcome.error == AuthError.BlankPassword) {
+                        current.copy(isDeletingAccount = false, deletePasswordError = mapped)
+                    } else {
+                        current.copy(isDeletingAccount = false, deleteError = mapped)
+                    }
                 }
             }
         }

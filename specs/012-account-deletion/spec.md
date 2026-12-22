@@ -2,13 +2,15 @@
 
 **Feature Branch**: `feature/012-account-deletion`
 **Created**: 2026-12-22
-**Status**: Draft
+**Status**: Clarified
 **Input**: Implement the deferred account deletion workflow (referenced in Features 006 and 010) allowing authenticated users to permanently delete their cloud account and all remote and local account-scoped data while preserving DeviceLocal and other accounts' partitions.
 
-## Clarifications Needed
+## Clarifications
 
-- **Re-authentication & Confirmation UX** `[NEEDS CLARIFICATION]`: Should account deletion require re-entering the account password (or recent-session verification) and typing a confirmation keyword before executing deletion?
-- **Partial Network Failure Handling** `[NEEDS CLARIFICATION]`: If connectivity drops after erasing some remote task documents but before deleting the auth identity, should a retriable deletion state block re-syncing stale writes and prompt retry?
+### Session 2026-12-22
+
+- Q: How should re-authentication and confirmation UX work for account deletion? -> A: Require explicit irreversible confirmation inside an account-deletion dialog displaying exact unsynchronized pending-change and unresolved-conflict counts (`> 0`), and collect the user's current password directly inside the confirmation dialog to re-authenticate upfront before erasing any remote or local data (`InvalidCredentials` aborts safely with zero side effects, preventing stale-credential `RequiresRecentLogin` failures mid-deletion).
+- Q: How should remote Firestore erasure work with Feature 007's tombstone rules and partial network failures? -> A: Preserve `allow delete: if false` on normal task operations while adding an explicit owner-gated `/users/{userId}` `accountDeletionPending: true` state in `firestore.rules` allowing the verified owner to batch-delete all `/users/{userId}/tasks/*` documents and the `/users/{userId}` marker during account deletion before revoking Firebase Auth (`user.delete()`). If connectivity drops mid-erasure, abort safely without deleting Firebase Auth or clearing the local partition so retry completes cleanly; only after remote erasure and auth deletion succeed does an atomic Room transaction purge `tasks`, `pending_changes`, `sync_metadata`, and `task_conflicts` exclusively for the deleted account (`DeviceLocal` and other accounts remain untouched).
 
 ## User Scenarios & Testing
 
@@ -64,11 +66,11 @@ As a field user, if I am offline or the backend is not configured when attemptin
 ### Functional Requirements
 
 - **FR-001**: System MUST provide an explicit account deletion flow accessible from Account settings only while authenticated (`OwnerScope.Account`).
-- **FR-002**: Deletion confirmation MUST warn clearly that action is irreversible and surface any unsynchronized pending local change or unresolved conflict counts.
-- **FR-003**: System MUST cancel pending sync work for the account, erase remote user-owned data cleanly (with security rules / batched deletion support), delete the authentication account, and purge only that account's local partition atomically.
-- **FR-004**: System MUST handle recent-login requirements by prompting re-authentication rather than surfacing raw exceptions or leaving half-deleted state.
+- **FR-002**: Deletion confirmation MUST warn clearly that action is irreversible, surface any unsynchronized pending local change or unresolved conflict counts, and require current-password entry for upfront re-authentication.
+- **FR-003**: System MUST cancel pending sync work for the account, erase remote user-owned data cleanly (via explicit deletion-pending Firestore rules and batched deletion), delete the authentication account, and purge only that account's local partition atomically.
+- **FR-004**: System MUST verify re-authentication upfront and surface `InvalidCredentials`, `RequiresRecentLogin`, and network errors cleanly without leaving half-deleted local state.
 - **FR-005**: Account deletion MUST NEVER read, modify, or delete `OwnerScope.DeviceLocal` data or any other account's local partition.
-- **FR-006**: Account deletion MUST refuse partial execution offline or when backend configuration is absent, preserving local data until deletion can succeed remotely.
+- **FR-006**: Account deletion MUST refuse partial execution when offline (upon network failure) or when backend configuration is absent (`FirebaseNotConfigured`), preserving local data until deletion succeeds remotely.
 
 ## Success Criteria
 

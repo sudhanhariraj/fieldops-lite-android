@@ -28,11 +28,11 @@ constructor() {
             is AppOutcome.Success -> outcome.value
             is AppOutcome.Failure -> return outcome
         }
-        if (password.isBlank()) {
-            return AppOutcome.Failure(AuthError.BlankPassword)
-        }
+        validatePassword(password)?.let { return AppOutcome.Failure(it) }
         return AppOutcome.Success(email to password)
     }
+
+    fun validatePassword(password: String): AuthError? = if (password.isBlank()) AuthError.BlankPassword else null
 
     fun validateRegistration(
         rawEmail: String,

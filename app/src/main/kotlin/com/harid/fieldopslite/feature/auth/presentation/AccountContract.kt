@@ -33,8 +33,15 @@ data class AccountUiState(
     val resetError: UiText? = null,
     val isSendingReset: Boolean = false,
     val pendingChangeCount: Int = 0,
+    val conflictCount: Int = 0,
     val showPendingSignOutDialog: Boolean = false,
     val isSigningOut: Boolean = false,
+    val showDeleteAccountDialog: Boolean = false,
+    val deletePassword: String = "",
+    val isDeletePasswordVisible: Boolean = false,
+    val deletePasswordError: UiText? = null,
+    val deleteError: UiText? = null,
+    val isDeletingAccount: Boolean = false,
 )
 
 /** User intents handled by [AccountViewModel]. */
@@ -53,6 +60,11 @@ sealed interface AccountUiEvent {
     data object RequestSignOut : AccountUiEvent
     data object ConfirmSignOut : AccountUiEvent
     data object DismissSignOutDialog : AccountUiEvent
+    data object RequestDeleteAccount : AccountUiEvent
+    data class DeletePasswordChanged(val value: String) : AccountUiEvent
+    data object ToggleDeletePasswordVisibility : AccountUiEvent
+    data object ConfirmDeleteAccount : AccountUiEvent
+    data object DismissDeleteAccountDialog : AccountUiEvent
     data object DismissStatusMessage : AccountUiEvent
     data object NavigateBackClicked : AccountUiEvent
 }

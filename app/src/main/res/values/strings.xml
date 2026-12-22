@@ -182,6 +182,18 @@
         <item quantity="other">%1$d pending changes</item>
     </plurals>
     <string name="auth_action_sign_out">Sign out</string>
+    <string name="auth_action_delete_account">Delete account</string>
+    <string name="auth_delete_dialog_title">Delete account permanently?</string>
+    <string name="auth_delete_dialog_warning">This permanently deletes your account credentials, cloud tasks, and cached account data. Local device tasks remain available offline. Enter your password to confirm.</string>
+    <string name="auth_delete_pending_warning">Warning: %1$s will be permanently lost.</string>
+    <string name="auth_delete_conflict_warning">Warning: %1$s will be permanently cleared.</string>
+    <string name="auth_action_delete_confirm">Delete permanently</string>
+    <string name="auth_action_deleting">Deleting account…</string>
+    <string name="auth_delete_success_message">Account and cloud data deleted. Local device tasks remain available offline.</string>
+    <plurals name="auth_conflict_count">
+        <item quantity="one">%1$d unresolved conflict</item>
+        <item quantity="other">%1$d unresolved conflicts</item>
+    </plurals>
     <string name="auth_sign_out_warning_title">Unsynchronized changes</string>
     <plurals name="auth_sign_out_warning_message">
         <item quantity="one">You have %1$d unsynchronized pending change. Signing out keeps it safely in your isolated account partition until you sign back in.</item>

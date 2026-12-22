@@ -177,6 +177,13 @@ class AccountIsolationIntegrationTest {
             return AppOutcome.Success(Unit)
         }
 
+        override suspend fun reauthenticateWithPassword(password: String): AppOutcome<Unit, AuthError> = AppOutcome.Success(Unit)
+
+        override suspend fun deleteCurrentUser(): AppOutcome<Unit, AuthError> {
+            sessionFlow.value = AuthSession.Unauthenticated
+            return AppOutcome.Success(Unit)
+        }
+
         override suspend fun reloadCurrentUser(): AppOutcome<AuthSession, AuthError> = AppOutcome.Success(sessionFlow.value)
     }
 }

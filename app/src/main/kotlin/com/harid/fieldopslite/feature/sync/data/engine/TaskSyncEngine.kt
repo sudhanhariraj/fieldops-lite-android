@@ -135,6 +135,15 @@ constructor(
         }
     }
 
+    suspend fun awaitIdleForOwner(ownerId: String) {
+        val currentDeferred = coordinatorLock.withLock {
+            if (activeOwnerId == ownerId) activeDeferred else null
+        }
+        if (currentDeferred != null) {
+            runCatching { currentDeferred.await() }
+        }
+    }
+
     private suspend fun executeSyncForOwner(ownerId: String): AppOutcome<SyncRunOutcome, SyncError> {
         val scope = OwnerScope.Account(ownerId)
         val pendingChanges = localStore.getActionablePendingChanges(scope)

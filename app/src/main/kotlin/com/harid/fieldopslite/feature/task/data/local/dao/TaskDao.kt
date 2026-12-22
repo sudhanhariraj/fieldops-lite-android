@@ -47,4 +47,7 @@ interface TaskDao {
 
     @Upsert
     suspend fun upsertTask(entity: TaskEntity)
+
+    @Query("DELETE FROM tasks WHERE owner_key = :ownerKey")
+    suspend fun deleteAllForOwner(ownerKey: String)
 }

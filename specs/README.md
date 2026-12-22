@@ -31,14 +31,14 @@ The account ownership and anonymous local-task policy must be decided in Feature
 
 ## Backlog status
 
-- **Completed & merged**: Features `001` (PR #1), `002` (PR #3), `003` (PR #4), `004` (PR #5), `005` (PR #7), `006` (PR #8), `007` (PR #9), `008` (PR #10), `009` (PR #11), and `010` (PR #12).
-- **Phase 2 Backlog (`011`–`014`)**: `011` (`7/7` tasks, `Done (PR Open)` on `feature/011-release-r8-distribution`), plus Draft features `012`–`014` below.
+- **Completed & merged**: Features `001` (PR #1), `002` (PR #3), `003` (PR #4), `004` (PR #5), `005` (PR #7), `006` (PR #8), `007` (PR #9), `008` (PR #10), `009` (PR #11), `010` (PR #12), and `011` (PR #13).
+- **Phase 2 Backlog (`011`–`014`)**: `011` (`Done (Merged)`), `012` (`7/7` tasks, `Done (PR Open)` on `feature/012-account-deletion`), plus Draft features `013`–`014` below.
 
 ## Phase 2 — Post-v1.0 Backlog
 
 | Order | Feature | Depends on | Status | Tasks | PR | Tested / CI | Branch / Notes |
 |---|---|---|---|---|---|---|---|
-| 011 | [Release hardening, R8 minification & Play distribution](011-release-r8-distribution/spec.md) | 010 | Done (PR Open) | 7/7 | — | Pending CI (Local: R8 APK/AAB + `:app:analyzeReleaseR8Config` + 153 Unit + 57 Emulator + Release APK Emulator Smoke Passed) | `feature/011-release-r8-distribution` |
-| 012 | [Account deletion and remote data erasure](012-account-deletion/spec.md) | 006–010 | Draft | — | — | — | `feature/012-account-deletion` (deferred in 006/010: re-auth, remote erasure, isolated local partition cleanup) |
+| 011 | [Release hardening, R8 minification & Play distribution](011-release-r8-distribution/spec.md) | 010 | Done (Merged) | 7/7 | PR #13 (Merged) | CI Passed (R8 + Build + Unit + UI + Firestore Rules) | `feature/011-release-r8-distribution` (`372a5aa`) |
+| 012 | [Account deletion and remote data erasure](012-account-deletion/spec.md) | 006–010 | Done (PR Open) | 7/7 | — | Pending CI (Local: 162 Unit + 59 Emulator + 6 Firestore Rules Tests Passed) | `feature/012-account-deletion` |
 | 013 | [Static analysis and CI workflow tooling](013-static-analysis-ci-tooling/spec.md) | 010 | Draft | — | — | — | `feature/013-static-analysis-ci-tooling` (`detekt` once stable for Kotlin 2.3+, CI Node 24 actions cleanup, CI release check) |
 | 014 | [Firebase App Check and push-triggered sync](014-appcheck-push-sync/spec.md) | 008–011 | Draft | — | — | — | `feature/014-appcheck-push-sync` (Play Integrity App Check + silent push sync wakeups) |

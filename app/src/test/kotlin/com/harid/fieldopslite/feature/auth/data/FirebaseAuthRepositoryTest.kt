@@ -100,6 +100,14 @@ class FirebaseAuthRepositoryTest {
             return AppOutcome.Success(Unit)
         }
 
+        override suspend fun reauthenticateWithPassword(password: String): AppOutcome<Unit, AuthError> = if (!configured) AppOutcome.Failure(AuthError.FirebaseNotConfigured) else AppOutcome.Success(Unit)
+
+        override suspend fun deleteCurrentUser(): AppOutcome<Unit, AuthError> {
+            if (!configured) return AppOutcome.Failure(AuthError.FirebaseNotConfigured)
+            sessionFlow.value = AuthSession.Unauthenticated
+            return AppOutcome.Success(Unit)
+        }
+
         override suspend fun reloadCurrentUser(): AppOutcome<AuthSession, AuthError> {
             forceRefreshSession?.let {
                 if (it is AppOutcome.Success) {
