@@ -44,6 +44,12 @@ replay_pid*
 .cxx
 local.properties
 
+# Release signing secrets & keystores
+keystore.properties
+*.jks
+*.keystore
+*.p12
+
 # Firebase secrets / configuration & emulator artifacts
 google-services.json
 **/google-services.json
