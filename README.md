@@ -6,7 +6,7 @@ FieldOps Lite works immediately out of the box without sign-in (`OwnerScope.Devi
 
 ---
 
-## Implemented Features (Features `001`–`009`)
+## Implemented Features (Features `001`–`014`)
 
 - **Core Task Workflows (`002`, `003`, `005`)**:
   - **Dashboard**: Live workload KPI summary (`Total`, `To do`, `In progress`, `Completed`), overdue highlight strip, upcoming tasks list with 1-tap quick-status cycling, live sync status pill, and extended quick-create FAB.
@@ -27,6 +27,14 @@ FieldOps Lite works immediately out of the box without sign-in (`OwnerScope.Devi
   - Side-by-side comparison of all 5 user-editable fields (`title`, `description`, `priority`, `status`, `dueDate`) plus deletion state without silent auto-merging.
   - Offline-first explicit resolutions anchored to `remoteRecord.task.revision`: **Keep local**, **Accept remote**, **Manual resolve** (5-field validated editor), **Keep local deletion**, **Accept deletion**, and **Save as new task** (preserves the deleted original task ID permanently and creates a genuinely new task ID + `CREATE` outbox operation).
   - Coalesces edits/deletes cleanly across prior `FAILED` outbox entries and excludes SQLite databases from cloud Auto Backup / D2D transfer.
+- **Feature `011` — Release Hardening & Distribution Readiness (`011`)**:
+  - R8 minification, resource shrinking, release APK/AAB configuration, externalized signing, and release configuration analysis.
+- **Feature `012` — Account Deletion & Remote Data Erasure (`012`)**:
+  - Re-authenticated account deletion, owner-scoped remote data erasure, and local account-partition cleanup. `DeviceLocal` data and other accounts remain isolated.
+- **Feature `013` — Static Analysis & CI Workflow Tooling (`013`)**:
+  - CI workflow contract tests and Node.js 24 tooling for Firestore rules verification. Detekt remains deferred due to stable Kotlin compatibility.
+- **Feature `014` — Firebase App Check & Push-Triggered Sync (`014`)**:
+  - Debug/release App Check configuration and FCM silent push signals that can wake the existing sync flow. Backend Cloud Functions deployment is optional and required for sending these signals.
 
 ---
 
@@ -117,7 +125,7 @@ app/src/main/kotlin/com/harid/fieldopslite/
 | `firebase emulators:exec --only firestore --project demo-fieldops-lite "npm --prefix tests/firestore-rules test"` | **Passed** | **6 tests passed, 0 failures** (`firestore.rules` owner isolation, immutability, monotonic revisions, tombstone-only delete + owner-gated account-deletion erasure, composite pagination via Node `v26.15.1` + Firebase CLI `16.0.1`) |
 | `./gradlew detekt` | **Deferred** | Detekt 1.x (`1.23.8`) lacks Kotlin `2.3.20` support and 2.x is still alpha (`2.0.0-alpha.8`); deferred under [`AGENTS.md`](AGENTS.md) §4 stable-only policy |
 
-Full requirement traceability mapping Features `001`–`009` (`FR`s and `SC`s) to test suites is maintained in [`specs/010-testing-hardening-release/verification-matrix.md`](specs/010-testing-hardening-release/verification-matrix.md).
+Full requirement traceability mapping core v1.0 Features `001`–`009` (`FR`s and `SC`s) to test suites is maintained in [`specs/010-testing-hardening-release/verification-matrix.md`](specs/010-testing-hardening-release/verification-matrix.md). Features `011`–`014` maintain their own specifications, plans, quickstarts, and task records under [`specs/`](specs/README.md).
 GitHub Actions CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `spotlessCheck`, `connectedDebugAndroidTest` on API 35 `aosp_atd`, and `firestore-rules` (`tests/firestore-rules/firestore.rules.test.mjs` against the Firestore Emulator) for every push and PR to `main` (see [`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml)).
 
 ---
@@ -136,5 +144,5 @@ GitHub Actions CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `spotl
 
 - [Specification Backlog](specs/README.md)
 - [Branching and CI Workflow](docs/branching-strategy.md)
-- [Feature 001–009 Verification Matrix](specs/010-testing-hardening-release/verification-matrix.md)
+- [Core v1.0 Feature 001–009 Verification Matrix](specs/010-testing-hardening-release/verification-matrix.md)
 - [License](LICENSE) (MIT License)
