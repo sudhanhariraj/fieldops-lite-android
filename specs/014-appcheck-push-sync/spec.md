@@ -2,13 +2,15 @@
 
 **Feature Branch**: `feature/014-appcheck-push-sync`
 **Created**: 2026-12-22
-**Status**: Draft
+**Status**: Clarified
 **Input**: Add Firebase App Check attestation for remote backend protection and optional silent push-triggered background synchronization so multi-device changes converge promptly without foreground polling.
 
-## Clarifications Needed
+## Clarifications
 
-- **Push Delivery Scope** `[NEEDS CLARIFICATION]`: Should silent push notifications only enqueue background synchronization silently when a user is signed in, or also support user-facing notification preferences?
-- **Debug / CI Attestation Provider** `[NEEDS CLARIFICATION]`: Use debug provider tokens exclusively in non-release builds with strict Play Integrity in release, while keeping `FirebaseNotConfigured` fallback intact when `google-services.json` is absent?
+### Session 2026-12-22
+
+- Q: Should silent push notifications only enqueue background synchronization silently when a user is signed in, or also support user-facing notification preferences? -> A: Implement silent data-message background sync triggers (`POST_NOTIFICATIONS` not requested); no user-facing notification banners or sound alerts. Enqueue existing `WorkManager` coordinated sync strictly when an active `AuthSession.Authenticated` user matches the signal's target account ID, and ignore signals when signed out or mismatched (`FR-003`, `FR-004`).
+- Q: Which App Check attestation providers should debug vs. release builds use? -> A: Use build-variant Hilt bindings so `debug` builds install `DebugAppCheckProviderFactory` (`debugImplementation`) and `release` builds install `PlayIntegrityAppCheckProviderFactory` (`implementation`), never shipping debug attestation dependencies inside release APKs. When `app/google-services.json` is absent (`FirebaseApp.getApps(context)` empty), skip App Check initialization safely so clean checkouts and CI run with zero secrets (`FR-001`, `FR-002`, `SC-001`).
 
 ## User Scenarios & Testing
 
