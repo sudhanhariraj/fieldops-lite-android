@@ -16,7 +16,7 @@ Keep a branch focused on one feature, bug fix, or maintenance change. Do not use
 
 ## GitHub Actions
 
-`.github/workflows/android-ci.yml` runs on every push, on pull requests targeting `main`, and when manually dispatched. Its `android` job builds the debug APK, runs `testDebugUnitTest` (logic unit tests), `lintDebug`, and `spotlessCheck`, and attempts SonarQube only when a token and the Gradle SonarQube plugin are configured. After `android` passes, the `ui-tests` job boots an API 35 `aosp_atd` emulator and runs `connectedDebugAndroidTest` (instrumented Compose UI and Navigation 3 tests).
+`.github/workflows/android-ci.yml` runs on every push, on pull requests targeting `main`, and when manually dispatched. Its `android` job builds the debug APK, runs `testDebugUnitTest` (logic unit tests), `lintDebug`, and `spotlessCheck`, and attempts SonarQube only when a token and the Gradle SonarQube plugin are configured. After `android` passes, the `ui-tests` job boots an API 35 `aosp_atd` emulator and runs `connectedDebugAndroidTest` (instrumented Compose UI and Navigation 3 tests). In parallel, the `firestore-rules` job installs Node.js dependencies and Firebase CLI and runs `tests/firestore-rules/firestore.rules.test.mjs` against the Firestore Emulator (`firebase emulators:exec`).
 
 CI runs Gradle on JDK 21. The app's Kotlin/JVM compilation toolchain and bytecode compatibility remain at Java 17 as configured in `app/build.gradle.kts`.
 

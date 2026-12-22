@@ -15,7 +15,7 @@ This backlog describes the product in ten independently reviewable features. It 
 | 007 | [Firebase remote data](007-firebase-remote-data/spec.md) | 002, 006 | Done (Merged) | 18/18 | PR #9 (Merged) | CI Passed (Build + Unit + UI) | `feature/007-firebase-remote-data` (`96ab5c7`) |
 | 008 | [Offline synchronization engine](008-offline-sync-engine/spec.md) | 002, 006, 007 | Done (Merged) | 21/21 | PR #10 (Merged) | CI Passed (Build + Unit + UI) | `feature/008-offline-sync-engine` (`18cc32f`) |
 | 009 | [Conflict resolution and reliability](009-conflict-resolution-reliability/spec.md) | 008 | Done (Merged) | 18/18 | PR #11 (Merged) | CI Passed (Build + Unit + UI) | `feature/009-conflict-resolution-reliability` (`7c5c365`) |
-| 010 | [Testing, hardening and release preparation](010-testing-hardening-release/spec.md) | 001–009 | Done (PR Open) | 8/8 | — | Pending CI (Local: Debug + Release + Lint + Spotless + 149 Unit + 57 Emulator Tests Passed) | `feature/010-testing-hardening-release` |
+| 010 | [Testing, hardening and release preparation](010-testing-hardening-release/spec.md) | 001–009 | Done (PR Open) | 8/8 | — | Pending CI (Local: Debug + Release + Lint + Spotless + 149 Unit + 57 Emulator + 5 Firestore Rules Tests Passed) | `feature/010-testing-hardening-release` |
 
 > **Maintenance note:** Update this table whenever a feature moves to In Progress, passes verification, opens a PR, or merges to `main`. (CI setup PR #2 on `chore/ci-ui-tests` is also merged to `main`.)
 

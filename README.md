@@ -111,11 +111,11 @@ app/src/main/kotlin/com/harid/fieldopslite/
 | `.\gradlew.bat spotlessCheck` | **Passed** | Kotlin & Gradle Kotlin DSL formatting clean |
 | `.\gradlew.bat connectedDebugAndroidTest` | **Passed** | **57 tests passed, 0 failures, 0 skipped** on `Medium_Phone_API_37.0` (Room `MIGRATION_1_2`, `RoomSyncLocalStoreConflictTest`, `AccountIsolationIntegrationTest`, `SyncWorkerTest`, Compose screens, `MainNavigationTest`) |
 | `android analyze` (Debug & Release APKs) | **Passed** | Manifest hygiene, permissions, and package metadata verified |
+| `firebase emulators:exec --only firestore --project demo-fieldops-lite "npm --prefix tests/firestore-rules test"` | **Passed** | **5 tests passed, 0 failures** (`firestore.rules` owner isolation, immutability, monotonic revisions, tombstone-only delete, composite pagination via Node `v26.15.1` + Firebase CLI `16.0.1`) |
 | `./gradlew detekt` | **Deferred** | Not yet configured: Detekt 1.x lacks Kotlin 2.3 support; 2.x is alpha ([`AGENTS.md`](AGENTS.md)) |
-| `npm test` in `tests/firestore-rules/` | **Environment-optional** | [`firestore.rules.test.mjs`](tests/firestore-rules/firestore.rules.test.mjs) is committed, but skipped in CI/local runs when Node.js and Firebase CLI are absent |
 
 Full requirement traceability mapping Features `001`–`009` (`FR`s and `SC`s) to test suites is maintained in [`specs/010-testing-hardening-release/verification-matrix.md`](specs/010-testing-hardening-release/verification-matrix.md).
-GitHub Actions CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `spotlessCheck`, and `connectedDebugAndroidTest` on API 35 `aosp_atd` for every push and PR to `main` (see [`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml)).
+GitHub Actions CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `spotlessCheck`, `connectedDebugAndroidTest` on API 35 `aosp_atd`, and `firestore-rules` (`tests/firestore-rules/firestore.rules.test.mjs` against the Firestore Emulator) for every push and PR to `main` (see [`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml)).
 
 ---
 
@@ -125,7 +125,7 @@ GitHub Actions CI runs `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `spotl
 - **No release signing or R8 minification enabled by default**: `release` build type currently sets `isMinifyEnabled = false` with no signing keystore configured in the repository (`assembleRelease` produces an unsigned APK).
 - **No account deletion flow**: Account sign-out safely retains isolated offline partitions; remote/account deletion flows remain out of scope.
 - **No silent field auto-merge or team collaboration**: All detected task conflicts require explicit user selection; shared team workspaces, comments, and push notifications are out of scope.
-- **No `detekt` / Firestore Node emulator in default CI**: Deferred/optional as noted above.
+- **No `detekt` configured yet**: Deferred as noted above.
 
 ---
 
